@@ -30,12 +30,12 @@ CREATE INDEX IF NOT EXISTS idx_productos_categoria ON public.productos (categori
 CREATE INDEX IF NOT EXISTS idx_productos_estado ON public.productos (estado);
 
 CREATE OR REPLACE FUNCTION public.set_updated_at()
-RETURNS trigger AS 
+RETURNS trigger AS $$
 BEGIN
   NEW.updated_at = now();
   RETURN NEW;
 END;
- LANGUAGE plpgsql;
+$$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_productos_updated_at ON public.productos;
 CREATE TRIGGER trg_productos_updated_at
