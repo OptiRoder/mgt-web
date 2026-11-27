@@ -1,0 +1,568 @@
+import React, { useState, useRef } from 'react';
+import {
+  X,
+  Camera,
+  Trash2,
+  Save,
+  Loader2,
+  ImagePlus,
+  Calculator,
+} from 'lucide-react';
+import {
+  CATEGORIES,
+  STATUSES,
+  calcValorTotal,
+  formatRD,
+  getCategoryMeta,
+} from '../lib/inventory';
+
+function numOrEmpty(v) {
+  return v === null || v === undefined ? '' : String(v);
+}
+
+function parseNullableNum(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export default function ProductModal({
+  product,
+  imageUrl,
+  onClose,
+  onSave,
+  onDelete,
+}) {
+  const isNew = !product?.id;
+  const initialCat = product?.categoria || 'Envases';
+  const catMetaInitial = getCategoryMeta(initialCat);
+
+  const [form, setForm] = useState({
+    categoria: initialCat,
+    codigo: product?.codigo || '',
+    marca: product?.marca || '',
+    descripcion: product?.descripcion || '',
+    subcategoria_tamano: product?.subcategoria_tamano || '',
+    ubicacion: product?.ubicacion || '',
+    estado: product?.estado || 'Actualizado hoy',
+    unidad_minima: product?.unidad_minima || catMetaInitial.defaultUnit,
+    cant_unitaria: numOrEmpty(product?.cant_unitaria),
+    precio_unitario: numOrEmpty(product?.precio_unitario),
+    presentacion_mayor: product?.presentacion_mayor || catMetaInitial.defaultMayor,
+    unidades_por_mayor: numOrEmpty(product?.unidades_por_mayor),
+    cant_mayor: numOrEmpty(product?.cant_mayor),
+    precio_mayor: numOrEmpty(product?.precio_mayor),
+    notas: product?.notas || '',
+  });
+
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState(imageUrl || null);
+  const [removeImage, setRemoveImage] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [error, setError] = useState('');
+  const fileInputRef = useRef(null);
+
+  const catMeta = getCategoryMeta(form.categoria);
+  const isEnvase = form.categoria === 'Envases';
+
+  function updateField(key, value) {
+    setForm((prev) => {
+      const next = { ...prev, [key]: value };
+      // Si cambia categoría en un producto nuevo, sugerimos unidades por defecto
+      if (key === 'categoria' && isNew) {
+        const meta = getCategoryMeta(value);
+        next.unidad_minima = meta.defaultUnit;
+        next.presentacion_mayor = meta.defaultMayor;
+      }
+      // En Envases: si cambian unid/faldo o cant_faldos y ambos son numéricos, actualiza cant_unitaria
+      if (
+        next.categoria === 'Envases' &&
+        (key === 'unidades_por_mayor' || key === 'cant_mayor')
+      ) {
+        const upm = parseNullableNum(next.unidades_por_mayor);
+        const cm = parseNullableNum(next.cant_mayor);
+        if (upm !== null && cm !== null) {
+          next.cant_unitaria = String(upm * cm);
+        }
+      }
+      return next;
+    });
+  }
+
+  function handleFileChange(e) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImageFile(file);
+    setRemoveImage(false);
+    const reader = new FileReader();
+    reader.onload = (ev) => setImagePreview(ev.target.result);
+    reader.readAsDataURL(file);
+  }
+
+  function handleRemovePhoto() {
+    setImageFile(null);
+    setImagePreview(null);
+    setRemoveImage(true);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  }
+
+  const previewTotal = calcValorTotal({
+    categoria: form.categoria,
+    cant_unitaria: parseNullableNum(form.cant_unitaria),
+    precio_unitario: parseNullableNum(form.precio_unitario),
+    cant_mayor: parseNullableNum(form.cant_mayor),
+    precio_mayor: parseNullableNum(form.precio_mayor),
+  });
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    if (!form.descripcion.trim()) {
+      setError('La descripción del producto es obligatoria.');
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      const payload = {
+        categoria: form.categoria,
+        codigo: form.codigo.trim() || null,
+        marca: form.marca.trim() || null,
+        descripcion: form.descripcion.trim(),
+        subcategoria_tamano: form.subcategoria_tamano.trim() || null,
+        ubicacion: form.ubicacion.trim() || null,
+        estado: form.estado,
+        unidad_minima: form.unidad_minima.trim() || null,
+        cant_unitaria: parseNullableNum(form.cant_unitaria),
+        precio_unitario: parseNullableNum(form.precio_unitario),
+        presentacion_mayor: form.presentacion_mayor.trim() || null,
+        unidades_por_mayor: parseNullableNum(form.unidades_por_mayor),
+        cant_mayor: parseNullableNum(form.cant_mayor),
+        precio_mayor: parseNullableNum(form.precio_mayor),
+        notas: form.notas.trim() || null,
+      };
+      await onSave(product, payload, { imageFile, removeImage });
+      onClose();
+    } catch (err) {
+      setError(err?.message || 'Error al guardar el producto.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleConfirmDelete() {
+    setSaving(true);
+    try {
+      await onDelete(product);
+      onClose();
+    } catch (err) {
+      setError(err?.message || 'Error al eliminar el producto.');
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
+      <div className="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+        {/* Cabecera */}
+        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+              {isNew ? 'Nuevo Producto' : 'Editar Producto'}
+            </h2>
+            {!isNew && product.updated_at && (
+              <p className="text-[11px] text-slate-500">
+                Última edición:{' '}
+                {new Date(product.updated_at).toLocaleString('es-DO', {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                })}
+              </p>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Formulario con scroll */}
+        <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-5 flex-1">
+          {/* Foto del producto */}
+          <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+            <div className="w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+              {imagePreview ? (
+                <img
+                  src={imagePreview}
+                  alt="Vista previa"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="text-center text-slate-400">
+                  <span className="text-3xl block">{catMeta.emoji}</span>
+                  <span className="text-[10px]">Sin imagen</span>
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 text-center sm:text-left">
+              <div className="text-sm font-semibold text-slate-800">
+                Foto del producto
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Puedes tomar una foto directo con la cámara del celular o subirla desde tu galería. Se comprime automáticamente.
+              </p>
+              <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2.5">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileChange}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                >
+                  {imagePreview ? (
+                    <>
+                      <Camera className="w-3.5 h-3.5" /> Cambiar foto
+                    </>
+                  ) : (
+                    <>
+                      <ImagePlus className="w-3.5 h-3.5" /> Subir / Tomar foto
+                    </>
+                  )}
+                </button>
+                {imagePreview && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" /> Quitar
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Datos principales */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Categoría *
+              </label>
+              <select
+                value={form.categoria}
+                onChange={(e) => updateField('categoria', e.target.value)}
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              >
+                {CATEGORIES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.emoji} {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Código
+              </label>
+              <input
+                type="text"
+                value={form.codigo}
+                onChange={(e) => updateField('codigo', e.target.value)}
+                placeholder="Ej. 7252, GKP-0008"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Descripción / Nombre del producto *
+              </label>
+              <input
+                type="text"
+                required
+                value={form.descripcion}
+                onChange={(e) => updateField('descripcion', e.target.value)}
+                placeholder="Ej. Envase PET clear (Galón clear)"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                {catMeta.subLabel}
+              </label>
+              <input
+                type="text"
+                value={form.subcategoria_tamano}
+                onChange={(e) => updateField('subcategoria_tamano', e.target.value)}
+                placeholder={isEnvase ? 'Ej. 16 Oz, cuello 38mm' : 'Ej. Aceite Cosmético'}
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Marca / Proveedor
+              </label>
+              <input
+                type="text"
+                value={form.marca}
+                onChange={(e) => updateField('marca', e.target.value)}
+                placeholder="Ej. Molpas, Aica"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+
+            <div className="sm:col-span-2">
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Ubicación
+              </label>
+              <input
+                type="text"
+                value={form.ubicacion}
+                onChange={(e) => updateField('ubicacion', e.target.value)}
+                placeholder="Ej. Área Principal, 2do nivel, Almacén B"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* Estado con chips rápidos */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Estado de actualización
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {STATUSES.map((s) => {
+                const active = form.estado === s.id;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => updateField('estado', s.id)}
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
+                      active
+                        ? `${s.badge} ring-2 ring-offset-1 ring-slate-400`
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <span className={`w-2 h-2 rounded-full ${s.dot}`} />
+                    {s.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Stock y Precios */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+            {/* Bloque Presentación Mayor / Faldos */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                {isEnvase ? 'Faldos / Empaque mayor' : 'Presentación Mayor'}
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Nombre presentación mayor
+                </label>
+                <input
+                  type="text"
+                  value={form.presentacion_mayor}
+                  onChange={(e) => updateField('presentacion_mayor', e.target.value)}
+                  placeholder="Faldo / Galón / Saco"
+                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                />
+              </div>
+              {isEnvase && (
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Unidades por faldo
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={form.unidades_por_mayor}
+                    onChange={(e) => updateField('unidades_por_mayor', e.target.value)}
+                    placeholder="Ej. 24"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    {isEnvase ? 'Cant. Faldos' : 'Cant. Mayor'}
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={form.cant_mayor}
+                    onChange={(e) => updateField('cant_mayor', e.target.value)}
+                    placeholder="0"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Precio Mayor (RD$)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={form.precio_mayor}
+                    onChange={(e) => updateField('precio_mayor', e.target.value)}
+                    placeholder="0.00"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Bloque Unitario / Mínima */}
+            <div className="space-y-2.5">
+              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+                {isEnvase ? 'Unidades Sueltas / Total' : 'Unidad Mínima'}
+              </div>
+              <div>
+                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  Unidad mínima
+                </label>
+                <input
+                  type="text"
+                  value={form.unidad_minima}
+                  onChange={(e) => updateField('unidad_minima', e.target.value)}
+                  placeholder="Unidad / ml / Oz / gr"
+                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Cant. Unitaria
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={form.cant_unitaria}
+                    onChange={(e) => updateField('cant_unitaria', e.target.value)}
+                    placeholder="0"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Precio Unit. (RD$)
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={form.precio_unitario}
+                    onChange={(e) => updateField('precio_unitario', e.target.value)}
+                    placeholder="0.00"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+              {isEnvase && (
+                <p className="text-[11px] text-slate-400">
+                  Se calcula automáticamente al poner Unid./Faldo × Cant. Faldos.
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Notas */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1">
+              Notas / Observaciones
+            </label>
+            <textarea
+              rows={2}
+              value={form.notas}
+              onChange={(e) => updateField('notas', e.target.value)}
+              placeholder="Anotaciones adicionales..."
+              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none"
+            />
+          </div>
+
+          {error && (
+            <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+              {error}
+            </div>
+          )}
+        </form>
+
+        {/* Pie del modal */}
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-emerald-600" />
+            <div>
+              <div className="text-[10px] text-slate-500 uppercase font-semibold">
+                Valor Total Estimado
+              </div>
+              <div className="text-base font-bold text-emerald-700">
+                {formatRD(previewTotal)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {!isNew && !confirmDelete && (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-xl transition flex items-center gap-1"
+              >
+                <Trash2 className="w-4 h-4" /> Eliminar
+              </button>
+            )}
+            {!isNew && confirmDelete && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={handleConfirmDelete}
+                className="px-3 py-2 text-xs font-bold text-white bg-red-600 hover:bg-red-700 rounded-xl transition"
+              >
+                ¿Confirmar borrado?
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={handleSubmit}
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
+            >
+              {saving ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Guardando...
+                </>
+              ) : (
+                <>
+                  <Save className="w-4 h-4" /> Guardar
+                </>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
