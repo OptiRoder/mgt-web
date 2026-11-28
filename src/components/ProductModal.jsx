@@ -64,6 +64,7 @@ export default function ProductModal({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
+  const cameraInputRef = useRef(null);
 
   const catMeta = getCategoryMeta(form.categoria, categories);
   const isEnvase = form.categoria === 'Envases';
@@ -107,6 +108,7 @@ export default function ProductModal({
     setImagePreview(null);
     setRemoveImage(true);
     if (fileInputRef.current) fileInputRef.current.value = '';
+    if (cameraInputRef.current) cameraInputRef.current.value = '';
   }
 
   const previewTotal = calcValorTotal({
@@ -218,28 +220,29 @@ export default function ProductModal({
                 Puedes tomar una foto directo con la cámara del celular o subirla desde tu galería. Se comprime automáticamente.
               </p>
               <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2.5">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleFileChange}
-                  className="hidden"
-                />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
-                >
-                  {imagePreview ? (
-                    <>
-                      <Camera className="w-3.5 h-3.5" /> Cambiar foto
-                    </>
-                  ) : (
-                    <>
-                      <ImagePlus className="w-3.5 h-3.5" /> Subir / Tomar foto
-                    </>
-                  )}
-                </button>
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>Tomar foto</span>
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                  />
+                </label>
+                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition">
+                  <ImagePlus className="w-3.5 h-3.5" />
+                  <span>Galería</span>
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileChange}
+                    className="sr-only"
+                  />
+                </label>
                 {imagePreview && (
                   <button
                     type="button"
