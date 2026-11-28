@@ -50,6 +50,7 @@ export default function App() {
 
   const [modalProduct, setModalProduct] = useState(null); // null = cerrado, {} = nuevo, producto = editar
   const [toast, setToast] = useState(null);
+  const [realtimeLive, setRealtimeLive] = useState(false);
 
   const showToast = useCallback((message, type = 'success') => {
     setToast({ message, type });
@@ -98,12 +99,55 @@ export default function App() {
   }, [showToast]);
 
   useEffect(() => {
-    if (session) {
-      fetchProducts();
-    } else {
+    if (!session) {
       setProducts([]);
       setImageUrls({});
+      setRealtimeLive(false);
+      return;
     }
+
+    fetchProducts();
+
+    const channel = supabase
+      .channel('productos-realtime')
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'productos' },
+        async (payload) => {
+          if (payload.eventType === 'INSERT') {
+            const row = payload.new;
+            setProducts((prev) =>
+              prev.some((p) => p.id === row.id) ? prev : [row, ...prev]
+            );
+            if (row.imagen_url && !row.imagen_url.startsWith('http')) {
+              const signed = await getSignedImageUrls([row.imagen_url]);
+              setImageUrls((prev) => ({ ...prev, ...signed }));
+            }
+          } else if (payload.eventType === 'UPDATE') {
+            const row = payload.new;
+            setProducts((prev) =>
+              prev.map((p) => (p.id === row.id ? row : p))
+            );
+            if (row.imagen_url && !row.imagen_url.startsWith('http')) {
+              const signed = await getSignedImageUrls([row.imagen_url]);
+              setImageUrls((prev) => ({ ...prev, ...signed }));
+            }
+          } else if (payload.eventType === 'DELETE') {
+            const deletedId = payload.old?.id;
+            if (deletedId) {
+              setProducts((prev) => prev.filter((p) => p.id !== deletedId));
+            }
+          }
+        }
+      )
+      .subscribe((status) => {
+        setRealtimeLive(status === 'SUBSCRIBED');
+      });
+
+    return () => {
+      setRealtimeLive(false);
+      supabase.removeChannel(channel);
+    };
   }, [session, fetchProducts]);
 
   const categoryCounts = useMemo(() => {
@@ -270,8 +314,17 @@ export default function App() {
               <Package className="w-5 h-5" />
             </div>
             <div className="truncate">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate">
-                MGT Inventario
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate flex items-center gap-2">
+                <span>MGT Inventario</span>
+                {realtimeLive && (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    title="Sincronización automática en tiempo real activa"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                    En vivo
+                  </span>
+                )}
               </h1>
               <p className="text-[11px] text-slate-500 hidden sm:block">
                 Control interno · Moneda RD$

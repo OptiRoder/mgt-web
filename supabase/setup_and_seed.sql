@@ -62,6 +62,9 @@ CREATE POLICY "Admin actualiza imagenes" ON storage.objects FOR UPDATE TO authen
 DROP POLICY IF EXISTS "Admin borra imagenes" ON storage.objects;
 CREATE POLICY "Admin borra imagenes" ON storage.objects FOR DELETE TO authenticated USING (bucket_id = 'productos-img');
 
+-- Habilitar sincronizacion en tiempo real (Realtime) para la tabla productos
+ALTER PUBLICATION supabase_realtime ADD TABLE public.productos;
+
 INSERT INTO public.productos (orden, categoria, codigo, marca, descripcion, subcategoria_tamano, ubicacion, estado, unidad_minima, cant_unitaria, precio_unitario, presentacion_mayor, unidades_por_mayor, cant_mayor, precio_mayor) VALUES
 (1, 'Envases', '7252', NULL, 'Envase PET clear (Galon clear)', '122 Oz, cuello 38mm', 'Área Principal', 'Actualizado hoy', 'Unidad', 312, 35, 'Faldo', 24, 13, 840),
 (2, 'Envases', 'GKP-0008', 'molpas', 'Galón cuadrado(vinagre) molpas', '110 gramos, cuello 38mm', 'Área Principal', 'Actualizado hoy', 'Unidad', 180, 35, 'Faldo', 30, 6, NULL),
