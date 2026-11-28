@@ -8,9 +8,18 @@ import {
   toNumber,
 } from '../lib/inventory';
 
-export default function ProductCard({ product, imageUrl, onEdit, onQuickStep }) {
-  const cat = getCategoryMeta(product.categoria);
-  const status = getStatusMeta(product.estado);
+export default function ProductCard({
+  product,
+  imageUrl,
+  categories,
+  statuses,
+  onEdit,
+  onQuickStep,
+}) {
+  const cat = getCategoryMeta(product.categoria, categories);
+  const status = getStatusMeta(product.estado, statuses);
+  const displayImg = imageUrl || cat.genericImage;
+  const isGeneric = !imageUrl;
   const valorTotal = calcValorTotal(product);
   const isEnvase = product.categoria === 'Envases';
 
@@ -27,17 +36,19 @@ export default function ProductCard({ product, imageUrl, onEdit, onQuickStep }) 
 
   return (
     <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm hover:shadow-md transition overflow-hidden flex flex-col">
-      {/* Imagen o placeholder */}
+      {/* Imagen real o genérica */}
       <div
         onClick={() => onEdit(product)}
-        className="relative h-40 bg-slate-100 cursor-pointer group overflow-hidden flex items-center justify-center"
+        className="relative h-40 bg-white cursor-pointer group overflow-hidden flex items-center justify-center border-b border-slate-100"
       >
-        {imageUrl ? (
+        {displayImg ? (
           <img
-            src={imageUrl}
+            src={displayImg}
             alt={product.descripcion}
             loading="lazy"
-            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+            className={`w-full h-full object-cover group-hover:scale-105 transition duration-300 ${
+              isGeneric ? 'opacity-90' : ''
+            }`}
           />
         ) : (
           <div className="flex flex-col items-center justify-center text-slate-400 select-none">
@@ -46,6 +57,12 @@ export default function ProductCard({ product, imageUrl, onEdit, onQuickStep }) 
               <Camera className="w-3 h-3" /> Sin foto
             </span>
           </div>
+        )}
+
+        {isGeneric && (
+          <span className="absolute bottom-2 right-2 bg-slate-900/70 backdrop-blur text-white text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
+            <Camera className="w-2.5 h-2.5" /> Genérica
+          </span>
         )}
 
         {/* Categoría arriba izquierda */}

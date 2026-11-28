@@ -9,8 +9,7 @@ import {
   Calculator,
 } from 'lucide-react';
 import {
-  CATEGORIES,
-  STATUSES,
+  COLOR_THEMES,
   calcValorTotal,
   formatRD,
   getCategoryMeta,
@@ -29,13 +28,16 @@ function parseNullableNum(v) {
 export default function ProductModal({
   product,
   imageUrl,
+  config,
   onClose,
   onSave,
   onDelete,
 }) {
+  const categories = config.categories;
+  const statuses = config.statuses;
   const isNew = !product?.id;
-  const initialCat = product?.categoria || 'Envases';
-  const catMetaInitial = getCategoryMeta(initialCat);
+  const initialCat = product?.categoria || categories[0]?.id || 'Envases';
+  const catMetaInitial = getCategoryMeta(initialCat, categories);
 
   const [form, setForm] = useState({
     categoria: initialCat,
@@ -63,7 +65,7 @@ export default function ProductModal({
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
 
-  const catMeta = getCategoryMeta(form.categoria);
+  const catMeta = getCategoryMeta(form.categoria, categories);
   const isEnvase = form.categoria === 'Envases';
 
   function updateField(key, value) {
@@ -71,7 +73,7 @@ export default function ProductModal({
       const next = { ...prev, [key]: value };
       // Si cambia categoría en un producto nuevo, sugerimos unidades por defecto
       if (key === 'categoria' && isNew) {
-        const meta = getCategoryMeta(value);
+        const meta = getCategoryMeta(value, categories);
         next.unidad_minima = meta.defaultUnit;
         next.presentacion_mayor = meta.defaultMayor;
       }
@@ -262,7 +264,7 @@ export default function ProductModal({
                 onChange={(e) => updateField('categoria', e.target.value)}
                 className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
               >
-                {CATEGORIES.map((c) => (
+                {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.emoji} {c.label}
                   </option>
@@ -329,11 +331,17 @@ export default function ProductModal({
               </label>
               <input
                 type="text"
+                list="mgt-locations-list"
                 value={form.ubicacion}
                 onChange={(e) => updateField('ubicacion', e.target.value)}
                 placeholder="Ej. Área Principal, 2do nivel, Almacén B"
                 className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
               />
+              <datalist id="mgt-locations-list">
+                {(config.locations || []).map((loc) => (
+                  <option key={loc} value={loc} />
+                ))}
+              </datalist>
             </div>
           </div>
 
@@ -343,8 +351,9 @@ export default function ProductModal({
               Estado de actualización
             </label>
             <div className="flex flex-wrap gap-1.5">
-              {STATUSES.map((s) => {
+              {statuses.map((s) => {
                 const active = form.estado === s.id;
+                const theme = COLOR_THEMES[s.color] || COLOR_THEMES.slate;
                 return (
                   <button
                     key={s.id}
@@ -352,11 +361,11 @@ export default function ProductModal({
                     onClick={() => updateField('estado', s.id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
                       active
-                        ? `${s.badge} ring-2 ring-offset-1 ring-slate-400`
+                        ? `${theme.badge} ring-2 ring-offset-1 ring-slate-400`
                         : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <span className={`w-2 h-2 rounded-full ${s.dot}`} />
+                    <span className={`w-2 h-2 rounded-full ${theme.dot}`} />
                     {s.label}
                   </button>
                 );
@@ -377,11 +386,17 @@ export default function ProductModal({
                 </label>
                 <input
                   type="text"
+                  list="mgt-mayor-units-list"
                   value={form.presentacion_mayor}
                   onChange={(e) => updateField('presentacion_mayor', e.target.value)}
                   placeholder="Faldo / Galón / Saco"
                   className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
                 />
+                <datalist id="mgt-mayor-units-list">
+                  {(config.mayorUnits || []).map((u) => (
+                    <option key={u} value={u} />
+                  ))}
+                </datalist>
               </div>
               {isEnvase && (
                 <div>
@@ -439,11 +454,17 @@ export default function ProductModal({
                 </label>
                 <input
                   type="text"
+                  list="mgt-units-list"
                   value={form.unidad_minima}
                   onChange={(e) => updateField('unidad_minima', e.target.value)}
                   placeholder="Unidad / ml / Oz / gr"
                   className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
                 />
+                <datalist id="mgt-units-list">
+                  {(config.units || []).map((u) => (
+                    <option key={u} value={u} />
+                  ))}
+                </datalist>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>

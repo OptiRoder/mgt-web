@@ -1,4 +1,71 @@
-export const CATEGORIES = [
+export const COLOR_THEMES = {
+  emerald: {
+    label: 'Verde',
+    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+    dot: 'bg-emerald-500',
+    swatch: 'bg-emerald-500',
+  },
+  sky: {
+    label: 'Azul',
+    badge: 'bg-sky-100 text-sky-800 border-sky-200',
+    dot: 'bg-sky-500',
+    swatch: 'bg-sky-500',
+  },
+  amber: {
+    label: 'Amarillo',
+    badge: 'bg-amber-100 text-amber-800 border-amber-200',
+    dot: 'bg-amber-500',
+    swatch: 'bg-amber-500',
+  },
+  orange: {
+    label: 'Naranja',
+    badge: 'bg-orange-100 text-orange-800 border-orange-200',
+    dot: 'bg-orange-500',
+    swatch: 'bg-orange-500',
+  },
+  rose: {
+    label: 'Rojo',
+    badge: 'bg-rose-100 text-rose-800 border-rose-200',
+    dot: 'bg-rose-500',
+    swatch: 'bg-rose-500',
+  },
+  purple: {
+    label: 'Morado',
+    badge: 'bg-purple-100 text-purple-800 border-purple-200',
+    dot: 'bg-purple-500',
+    swatch: 'bg-purple-500',
+  },
+  pink: {
+    label: 'Rosa',
+    badge: 'bg-pink-100 text-pink-800 border-pink-200',
+    dot: 'bg-pink-500',
+    swatch: 'bg-pink-500',
+  },
+  indigo: {
+    label: 'Índigo',
+    badge: 'bg-indigo-100 text-indigo-800 border-indigo-200',
+    dot: 'bg-indigo-500',
+    swatch: 'bg-indigo-500',
+  },
+  slate: {
+    label: 'Gris',
+    badge: 'bg-slate-100 text-slate-600 border-slate-200',
+    dot: 'bg-slate-400',
+    swatch: 'bg-slate-400',
+  },
+};
+
+export const GENERIC_IMAGE_BY_CATEGORY = {
+  Envases: './img/genericas/envases.jpg',
+  Ácidos: './img/genericas/acidos.jpg',
+  'Aceites y Siliconas': './img/genericas/aceites.jpg',
+  'Materias Primas': './img/genericas/materias_primas.jpg',
+  'Velas y Glicerina': './img/genericas/velas_glicerina.jpg',
+  Colores: './img/genericas/colores.jpg',
+  Fragancias: './img/genericas/fragancias.jpg',
+};
+
+export const DEFAULT_CATEGORIES = [
   {
     id: 'Envases',
     label: 'Envases',
@@ -6,6 +73,7 @@ export const CATEGORIES = [
     defaultUnit: 'Unidad',
     defaultMayor: 'Faldo',
     subLabel: 'Tamaño',
+    genericImage: './img/genericas/envases.jpg',
   },
   {
     id: 'Ácidos',
@@ -14,6 +82,7 @@ export const CATEGORIES = [
     defaultUnit: 'ml / L',
     defaultMayor: 'Galón / Caneca',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/acidos.jpg',
   },
   {
     id: 'Aceites y Siliconas',
@@ -22,6 +91,7 @@ export const CATEGORIES = [
     defaultUnit: 'Oz / ml',
     defaultMayor: 'Galón / Caneca',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/aceites.jpg',
   },
   {
     id: 'Materias Primas',
@@ -30,6 +100,7 @@ export const CATEGORIES = [
     defaultUnit: 'gr / Kg',
     defaultMayor: 'Saco / Caneca',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/materias_primas.jpg',
   },
   {
     id: 'Velas y Glicerina',
@@ -38,6 +109,7 @@ export const CATEGORIES = [
     defaultUnit: 'Unidad',
     defaultMayor: 'Paquete / Caja',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/velas_glicerina.jpg',
   },
   {
     id: 'Colores',
@@ -46,6 +118,7 @@ export const CATEGORIES = [
     defaultUnit: 'gr / Oz',
     defaultMayor: 'Kg / Galón',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/colores.jpg',
   },
   {
     id: 'Fragancias',
@@ -54,59 +127,85 @@ export const CATEGORIES = [
     defaultUnit: 'Oz / ml',
     defaultMayor: 'Galón / Caneca',
     subLabel: 'Subcategoría',
+    genericImage: './img/genericas/fragancias.jpg',
   },
 ];
 
-export const STATUSES = [
-  {
-    id: 'Actualizado hoy',
-    label: 'Actualizado hoy',
-    badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    dot: 'bg-emerald-500',
-  },
-  {
-    id: 'Posible en otra zona',
-    label: 'Posible en otra zona',
-    badge: 'bg-sky-100 text-sky-800 border-sky-200',
-    dot: 'bg-sky-500',
-  },
-  {
-    id: 'Pendiente detalle',
-    label: 'Pendiente detalle',
-    badge: 'bg-amber-100 text-amber-800 border-amber-200',
-    dot: 'bg-amber-500',
-  },
-  {
-    id: 'Sin actualizar 2do nivel',
-    label: 'Sin actualizar 2do nivel',
-    badge: 'bg-orange-100 text-orange-800 border-orange-200',
-    dot: 'bg-orange-500',
-  },
-  {
-    id: 'Sin estado',
-    label: 'Sin estado',
-    badge: 'bg-slate-100 text-slate-600 border-slate-200',
-    dot: 'bg-slate-400',
-  },
+export const DEFAULT_STATUSES = [
+  { id: 'Actualizado hoy', label: 'Actualizado hoy', color: 'emerald' },
+  { id: 'Posible en otra zona', label: 'Posible en otra zona', color: 'sky' },
+  { id: 'Pendiente detalle', label: 'Pendiente detalle', color: 'amber' },
+  { id: 'Sin actualizar 2do nivel', label: 'Sin actualizar 2do nivel', color: 'orange' },
+  { id: 'Sin estado', label: 'Sin estado', color: 'slate' },
 ];
 
-export function getCategoryMeta(catId) {
-  return (
-    CATEGORIES.find((c) => c.id === catId) || {
-      id: catId,
-      label: catId || 'General',
-      emoji: '📦',
-      defaultUnit: 'Unidad',
-      defaultMayor: 'Caja',
-      subLabel: 'Subcategoría',
-    }
-  );
+export const DEFAULT_LOCATIONS = [
+  'Área Principal',
+  'Segundo nivel',
+  'Piso de abajo',
+  'Almacén',
+];
+
+export const DEFAULT_UNITS = [
+  'Unidad',
+  'ml / L',
+  'Oz / ml',
+  'gr / Kg',
+  'gr / Oz',
+  'Libra',
+];
+
+export const DEFAULT_MAYOR_UNITS = [
+  'Faldo',
+  'Galón / Caneca',
+  'Saco / Caneca',
+  'Paquete / Caja',
+  'Kg / Galón',
+  'Tambor',
+];
+
+export const DEFAULT_CONFIG = {
+  categories: DEFAULT_CATEGORIES,
+  statuses: DEFAULT_STATUSES,
+  locations: DEFAULT_LOCATIONS,
+  units: DEFAULT_UNITS,
+  mayorUnits: DEFAULT_MAYOR_UNITS,
+};
+
+// Compatibilidad
+export const CATEGORIES = DEFAULT_CATEGORIES;
+export const STATUSES = DEFAULT_STATUSES;
+
+export function getCategoryMeta(catId, categories = DEFAULT_CATEGORIES) {
+  const found = categories.find((c) => c.id === catId || c.label === catId);
+  if (found) {
+    return {
+      ...found,
+      genericImage: found.genericImage || GENERIC_IMAGE_BY_CATEGORY[found.id] || './img/genericas/materias_primas.jpg',
+    };
+  }
+  return {
+    id: catId,
+    label: catId || 'General',
+    emoji: '📦',
+    defaultUnit: 'Unidad',
+    defaultMayor: 'Caja',
+    subLabel: 'Subcategoría',
+    genericImage: GENERIC_IMAGE_BY_CATEGORY[catId] || './img/genericas/materias_primas.jpg',
+  };
 }
 
-export function getStatusMeta(statusId) {
-  return (
-    STATUSES.find((s) => s.id === statusId) || STATUSES[STATUSES.length - 1]
-  );
+export function getStatusMeta(statusId, statuses = DEFAULT_STATUSES) {
+  const found = statuses.find((s) => s.id === statusId || s.label === statusId);
+  const colorKey = found?.color || 'slate';
+  const theme = COLOR_THEMES[colorKey] || COLOR_THEMES.slate;
+  return {
+    id: found?.id || statusId || 'Sin estado',
+    label: found?.label || statusId || 'Sin estado',
+    color: colorKey,
+    badge: theme.badge,
+    dot: theme.dot,
+  };
 }
 
 export function toNumber(val) {
@@ -115,11 +214,6 @@ export function toNumber(val) {
   return Number.isFinite(n) ? n : 0;
 }
 
-/**
- * Replica exactamente las fórmulas de tu hoja "App Inventario":
- * - En Envases: si hay cant_unitaria * precio_unitario > 0, usa eso; si no, cant_mayor * precio_mayor.
- * - En las demás categorías: suma (cant_unitaria * precio_unitario) + (cant_mayor * precio_mayor).
- */
 export function calcValorTotal(p) {
   const cantU = toNumber(p.cant_unitaria);
   const precioU = toNumber(p.precio_unitario);

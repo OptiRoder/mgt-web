@@ -12,6 +12,7 @@ import {
   Loader2,
   X,
   Pencil,
+  Settings,
 } from 'lucide-react';
 import {
   supabase,
@@ -20,8 +21,7 @@ import {
   getSignedImageUrls,
 } from './lib/supabase';
 import {
-  CATEGORIES,
-  STATUSES,
+  DEFAULT_CONFIG,
   calcValorTotal,
   exportProductsToCSV,
   formatRD,
@@ -33,6 +33,28 @@ import LoginScreen from './components/LoginScreen';
 import StatsBar from './components/StatsBar';
 import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
+import SettingsModal from './components/SettingsModal';
+
+const CONFIG_STORAGE_KEY = 'mgt_inventario_config_v1';
+
+function mergeConfig(raw) {
+  if (!raw || typeof raw !== 'object') return DEFAULT_CONFIG;
+  return {
+    categories:
+      Array.isArray(raw.categories) && raw.categories.length > 0
+        ? raw.categories
+        : DEFAULT_CONFIG.categories,
+    statuses:
+      Array.isArray(raw.statuses) && raw.statuses.length > 0
+        ? raw.statuses
+        : DEFAULT_CONFIG.statuses,
+    locations:
+      Array.isArray(raw.locations) ? raw.locations : DEFAULT_CONFIG.locations,
+    units: Array.isArray(raw.units) ? raw.units : DEFAULT_CONFIG.units,
+    mayorUnits:
+      Array.isArray(raw.mayorUnits) ? raw.mayorUnits : DEFAULT_CONFIG.mayorUnits,
+  };
+}
 
 export default function App() {
   const [session, setSession] = useState(null);
@@ -49,6 +71,15 @@ export default function App() {
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
 
   const [modalProduct, setModalProduct] = useState(null); // null = cerrado, {} = nuevo, producto = editar
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [config, setConfig] = useState(() => {
+    try {
+      const cached = localStorage.getItem(CONFIG_STORAGE_KEY);
+      return cached ? mergeConfig(JSON.parse(cached)) : DEFAULT_CONFIG;
+    } catch {
+      return DEFAULT_CONFIG;
+    }
+  });
   const [toast, setToast] = useState(null);
   const [realtimeLive, setRealtimeLive] = useState(false);
 
@@ -98,6 +129,47 @@ export default function App() {
     }
   }, [showToast]);
 
+  const fetchConfig = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('configuracion')
+        .select('valor')
+        .eq('clave', 'inventario_meta')
+        .maybeSingle();
+      if (!error && data?.valor) {
+        const merged = mergeConfig(data.valor);
+        setConfig(merged);
+        localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged));
+      }
+    } catch {
+      // Si todavía no se ha creado la tabla configuracion, usa defaults/localStorage
+    }
+  }, []);
+
+  const handleSaveConfig = useCallback(
+    async (nextConfig) => {
+      const merged = mergeConfig(nextConfig);
+      setConfig(merged);
+      localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged));
+
+      const { error } = await supabase
+        .from('configuracion')
+        .upsert(
+          { clave: 'inventario_meta', valor: merged },
+          { onConflict: 'clave' }
+        );
+      if (error) {
+        showToast(
+          'Guardado en este dispositivo. Ejecuta add_configuracion.sql en Supabase para sincronizarlo en todos.',
+          'error'
+        );
+      } else {
+        showToast('Configuración guardada y sincronizada');
+      }
+    },
+    [showToast]
+  );
+
   useEffect(() => {
     if (!session) {
       setProducts([]);
@@ -107,6 +179,7 @@ export default function App() {
     }
 
     fetchProducts();
+    fetchConfig();
 
     const channel = supabase
       .channel('productos-realtime')
@@ -140,6 +213,17 @@ export default function App() {
           }
         }
       )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'configuracion' },
+        (payload) => {
+          if (payload.new?.clave === 'inventario_meta' && payload.new?.valor) {
+            const merged = mergeConfig(payload.new.valor);
+            setConfig(merged);
+            localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(merged));
+          }
+        }
+      )
       .subscribe((status) => {
         setRealtimeLive(status === 'SUBSCRIBED');
       });
@@ -148,16 +232,16 @@ export default function App() {
       setRealtimeLive(false);
       supabase.removeChannel(channel);
     };
-  }, [session, fetchProducts]);
+  }, [session, fetchProducts, fetchConfig]);
 
   const categoryCounts = useMemo(() => {
     const counts = { Todas: products.length };
-    for (const c of CATEGORIES) counts[c.id] = 0;
+    for (const c of config.categories) counts[c.id] = 0;
     for (const p of products) {
       counts[p.categoria] = (counts[p.categoria] || 0) + 1;
     }
     return counts;
-  }, [products]);
+  }, [products, config.categories]);
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -351,6 +435,16 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+              title="Configurar categorías, estados, ubicaciones y unidades"
+            >
+              <Settings className="w-4 h-4" />
+              <span className="hidden md:inline">Configurar</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => exportProductsToCSV(filteredProducts)}
               className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
               title="Exportar lista actual a CSV / Excel"
@@ -405,7 +499,7 @@ export default function App() {
           >
             Todas ({categoryCounts.Todas || 0})
           </button>
-          {CATEGORIES.map((c) => {
+          {config.categories.map((c) => {
             const active = selectedCat === c.id;
             return (
               <button
@@ -430,6 +524,14 @@ export default function App() {
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setSettingsOpen(true)}
+            className="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-400 bg-white transition"
+            title="Agregar o editar categorías"
+          >
+            + Categoría
+          </button>
         </div>
 
         {/* Barra de búsqueda y controles */}
@@ -461,7 +563,7 @@ export default function App() {
               className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
             >
               <option value="Todos">Estado: Todos</option>
-              {STATUSES.map((s) => (
+              {config.statuses.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
                 </option>
@@ -555,6 +657,8 @@ export default function App() {
                 key={p.id}
                 product={p}
                 imageUrl={resolveImg(p)}
+                categories={config.categories}
+                statuses={config.statuses}
                 onEdit={setModalProduct}
                 onQuickStep={handleQuickStep}
               />
@@ -577,9 +681,9 @@ export default function App() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => {
-                  const cat = getCategoryMeta(p.categoria);
-                  const st = getStatusMeta(p.estado);
-                  const img = resolveImg(p);
+                  const cat = getCategoryMeta(p.categoria, config.categories);
+                  const st = getStatusMeta(p.estado, config.statuses);
+                  const img = resolveImg(p) || cat.genericImage;
                   return (
                     <tr
                       key={p.id}
@@ -660,9 +764,20 @@ export default function App() {
         <ProductModal
           product={modalProduct}
           imageUrl={resolveImg(modalProduct)}
+          config={config}
           onClose={() => setModalProduct(null)}
           onSave={handleSaveProduct}
           onDelete={handleDeleteProduct}
+        />
+      )}
+
+      {/* Modal de configuración dinámica */}
+      {settingsOpen && (
+        <SettingsModal
+          config={config}
+          products={products}
+          onClose={() => setSettingsOpen(false)}
+          onSave={handleSaveConfig}
         />
       )}
 
