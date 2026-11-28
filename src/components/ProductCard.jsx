@@ -10,7 +10,6 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import {
-  PLACEHOLDER_LOGO,
   calcValorTotal,
   formatRD,
   getCategoryMeta,
@@ -85,15 +84,15 @@ export default function ProductCard({
             </span>
           </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center p-5 bg-white">
+          <div className="w-full h-full flex items-center justify-center bg-white">
             <img
-              src={PLACEHOLDER_LOGO}
-              alt="MGT"
+              src={cat.genericImage}
+              alt={product.descripcion}
               loading="lazy"
-              className="max-h-full max-w-full object-contain opacity-85 group-hover:opacity-100 transition"
+              className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition duration-300"
             />
-            <span className="absolute bottom-2 right-2 bg-slate-100 text-slate-500 border border-slate-200 text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
-              <Camera className="w-2.5 h-2.5" /> Sin foto
+            <span className="absolute bottom-2 right-2 bg-slate-900/70 backdrop-blur text-white text-[10px] font-medium px-2 py-0.5 rounded-md flex items-center gap-1">
+              <Camera className="w-2.5 h-2.5" /> Genérica
             </span>
           </div>
         )}

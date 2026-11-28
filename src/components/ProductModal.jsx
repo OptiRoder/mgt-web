@@ -13,7 +13,6 @@ import {
 import { supabase } from '../lib/supabase';
 import {
   COLOR_THEMES,
-  PLACEHOLDER_LOGO,
   calcValorTotal,
   formatRD,
   getCategoryMeta,
@@ -245,11 +244,10 @@ export default function ProductModal({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <img
-                  src={PLACEHOLDER_LOGO}
-                  alt="MGT"
-                  className="w-full h-full object-contain p-3 opacity-80"
-                />
+                <div className="text-center text-slate-400">
+                  <span className="text-3xl block">{catMeta.emoji}</span>
+                  <span className="text-[10px]">Sin foto</span>
+                </div>
               )}
             </div>
 

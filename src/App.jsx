@@ -23,7 +23,6 @@ import {
 } from './lib/supabase';
 import {
   DEFAULT_CONFIG,
-  PLACEHOLDER_LOGO,
   calcValorTotal,
   exportProductsToCSV,
   formatRD,
@@ -884,7 +883,7 @@ export default function App() {
                 {filteredProducts.map((p) => {
                   const cat = getCategoryMeta(p.categoria, config.categories);
                   const st = getStatusMeta(p.estado, config.statuses);
-                  const img = resolveImg(p) || PLACEHOLDER_LOGO;
+                  const img = resolveImg(p) || cat.genericImage;
                   return (
                     <tr
                       key={p.id}
