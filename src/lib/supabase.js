@@ -66,12 +66,18 @@ export async function uploadProductImage(productId, file) {
 }
 
 export async function deleteProductImage(path) {
-  if (!path || path.startsWith('http')) return;
+  if (!path || path.startsWith('http') || path.startsWith('./') || path.startsWith('/')) return;
   await supabase.storage.from(STORAGE_BUCKET).remove([path]);
 }
 
 export async function getSignedImageUrls(paths) {
-  const cleanPaths = [...new Set(paths.filter((p) => p && !p.startsWith('http')))];
+  const cleanPaths = [
+    ...new Set(
+      paths.filter(
+        (p) => p && !p.startsWith('http') && !p.startsWith('./') && !p.startsWith('/')
+      )
+    ),
+  ];
   if (cleanPaths.length === 0) return {};
   const { data, error } = await supabase.storage
     .from(STORAGE_BUCKET)

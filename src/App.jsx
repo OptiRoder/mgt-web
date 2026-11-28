@@ -288,7 +288,13 @@ export default function App() {
 
   function resolveImg(product) {
     if (!product.imagen_url) return null;
-    if (product.imagen_url.startsWith('http')) return product.imagen_url;
+    if (
+      product.imagen_url.startsWith('http') ||
+      product.imagen_url.startsWith('./') ||
+      product.imagen_url.startsWith('/')
+    ) {
+      return product.imagen_url;
+    }
     return imageUrls[product.imagen_url] || null;
   }
 
