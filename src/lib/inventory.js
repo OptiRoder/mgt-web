@@ -208,10 +208,35 @@ export function getStatusMeta(statusId, statuses = DEFAULT_STATUSES) {
   };
 }
 
+export const PLACEHOLDER_LOGO = './img/logo-mgt.png';
+
 export function toNumber(val) {
   if (val === null || val === undefined || val === '') return 0;
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
+}
+
+export function getPrimaryStock(p) {
+  const hasMayor = p.cant_mayor !== null && p.cant_mayor !== undefined && p.cant_mayor !== '';
+  const hasUnit = p.cant_unitaria !== null && p.cant_unitaria !== undefined && p.cant_unitaria !== '';
+  if (p.categoria === 'Envases' || hasMayor) {
+    return hasMayor ? toNumber(p.cant_mayor) : (hasUnit ? toNumber(p.cant_unitaria) : null);
+  }
+  return hasUnit ? toNumber(p.cant_unitaria) : null;
+}
+
+export function getStockAlert(p) {
+  const stock = getPrimaryStock(p);
+  const hasMin = p.stock_minimo !== null && p.stock_minimo !== undefined && p.stock_minimo !== '';
+  const minVal = hasMin ? toNumber(p.stock_minimo) : null;
+
+  if (stock !== null && stock <= 0) {
+    return { isAlert: true, level: 'out', label: 'Agotado' };
+  }
+  if (minVal !== null && stock !== null && stock <= minVal) {
+    return { isAlert: true, level: 'low', label: `Stock bajo (≤ ${minVal})` };
+  }
+  return { isAlert: false, level: 'ok', label: '' };
 }
 
 export function calcValorTotal(p) {

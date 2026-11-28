@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   X,
   Camera,
@@ -7,9 +7,13 @@ import {
   Loader2,
   ImagePlus,
   Calculator,
+  Copy,
+  History,
 } from 'lucide-react';
+import { supabase } from '../lib/supabase';
 import {
   COLOR_THEMES,
+  PLACEHOLDER_LOGO,
   calcValorTotal,
   formatRD,
   getCategoryMeta,
@@ -32,6 +36,8 @@ export default function ProductModal({
   onClose,
   onSave,
   onDelete,
+  onDuplicate,
+  onZoom,
 }) {
   const categories = config.categories;
   const statuses = config.statuses;
@@ -54,8 +60,28 @@ export default function ProductModal({
     unidades_por_mayor: numOrEmpty(product?.unidades_por_mayor),
     cant_mayor: numOrEmpty(product?.cant_mayor),
     precio_mayor: numOrEmpty(product?.precio_mayor),
+    stock_minimo: numOrEmpty(product?.stock_minimo),
     notas: product?.notas || '',
   });
+  const [motivo, setMotivo] = useState('');
+  const [history, setHistory] = useState([]);
+
+  useEffect(() => {
+    if (!product?.id) return;
+    let active = true;
+    supabase
+      .from('movimientos')
+      .select('*')
+      .eq('producto_id', product.id)
+      .order('created_at', { ascending: false })
+      .limit(8)
+      .then(({ data }) => {
+        if (active && data) setHistory(data);
+      });
+    return () => {
+      active = false;
+    };
+  }, [product?.id]);
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(imageUrl || null);
@@ -143,9 +169,14 @@ export default function ProductModal({
         unidades_por_mayor: parseNullableNum(form.unidades_por_mayor),
         cant_mayor: parseNullableNum(form.cant_mayor),
         precio_mayor: parseNullableNum(form.precio_mayor),
+        stock_minimo: parseNullableNum(form.stock_minimo),
         notas: form.notas.trim() || null,
       };
-      await onSave(product, payload, { imageFile, removeImage });
+      await onSave(product, payload, {
+        imageFile,
+        removeImage,
+        motivo: motivo.trim() || null,
+      });
       onClose();
     } catch (err) {
       setError(err?.message || 'Error al guardar el producto.');
@@ -197,7 +228,16 @@ export default function ProductModal({
         <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-5 flex-1">
           {/* Foto del producto */}
           <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
-            <div className="w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0">
+            <div
+              onClick={() =>
+                imagePreview &&
+                onZoom &&
+                onZoom({ src: imagePreview, title: form.descripcion || 'Foto del producto' })
+              }
+              className={`w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 ${
+                imagePreview ? 'cursor-zoom-in' : ''
+              }`}
+            >
               {imagePreview ? (
                 <img
                   src={imagePreview}
@@ -205,10 +245,11 @@ export default function ProductModal({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="text-center text-slate-400">
-                  <span className="text-3xl block">{catMeta.emoji}</span>
-                  <span className="text-[10px]">Sin imagen</span>
-                </div>
+                <img
+                  src={PLACEHOLDER_LOGO}
+                  alt="MGT"
+                  className="w-full h-full object-contain p-3 opacity-80"
+                />
               )}
             </div>
 
@@ -505,6 +546,45 @@ export default function ProductModal({
             </div>
           </div>
 
+          {/* Stock mínimo y motivo de cambio */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1">
+                Stock mínimo de alerta (opcional)
+              </label>
+              <input
+                type="number"
+                step="any"
+                value={form.stock_minimo}
+                onChange={(e) => updateField('stock_minimo', e.target.value)}
+                placeholder="Ej. 3 (avisa cuando baje de 3)"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              />
+            </div>
+            {!isNew && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Motivo del cambio (para historial)
+                </label>
+                <input
+                  type="text"
+                  list="mgt-motivos-list"
+                  value={motivo}
+                  onChange={(e) => setMotivo(e.target.value)}
+                  placeholder="Ej. Conteo, Venta, Reposición..."
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                />
+                <datalist id="mgt-motivos-list">
+                  <option value="Conteo físico" />
+                  <option value="Venta / Salida" />
+                  <option value="Reposición / Compra" />
+                  <option value="Uso en producción" />
+                  <option value="Traslado de zona" />
+                </datalist>
+              </div>
+            )}
+          </div>
+
           {/* Notas */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 mb-1">
@@ -518,6 +598,35 @@ export default function ProductModal({
               className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none"
             />
           </div>
+
+          {/* Historial reciente de este producto */}
+          {!isNew && history.length > 0 && (
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+              <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-2">
+                <History className="w-3.5 h-3.5 text-emerald-700" />
+                Últimos movimientos
+              </div>
+              <div className="space-y-1.5">
+                {history.map((h) => (
+                  <div
+                    key={h.id}
+                    className="flex items-center justify-between text-[11px] text-slate-600"
+                  >
+                    <span>
+                      {h.anterior ?? 0} → <strong>{h.nuevo ?? 0}</strong>
+                      {h.motivo ? ` (${h.motivo})` : ''}
+                    </span>
+                    <span className="text-slate-400">
+                      {new Date(h.created_at).toLocaleString('es-DO', {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                      })}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {error && (
             <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
@@ -541,6 +650,16 @@ export default function ProductModal({
           </div>
 
           <div className="flex items-center gap-2">
+            {!isNew && onDuplicate && (
+              <button
+                type="button"
+                onClick={() => onDuplicate(product)}
+                className="px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-xl transition flex items-center gap-1"
+                title="Crear copia de este producto"
+              >
+                <Copy className="w-3.5 h-3.5" /> Duplicar
+              </button>
+            )}
             {!isNew && !confirmDelete && (
               <button
                 type="button"

@@ -1,0 +1,17 @@
+name: Mantener Supabase Activo (Antipausa)
+
+on:
+  schedule:
+    # Ejecuta cada 5 dias a las 12:00 UTC para evitar la pausa de 7 dias del plan gratis
+    - cron: '0 12 */5 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping a Supabase REST API
+        run: |
+          curl -sf "https://mbxpprwsfcxyyzfsrmkb.supabase.co/rest/v1/" \
+            -H "apikey: sb_publishable_5GVpXbKfFDudoNSauShHGg_CcJ6urSt" > /dev/null
+          echo "Supabase ping OK - $(date -u)"

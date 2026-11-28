@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState, useCallback } from 'react';
 import {
-  Package,
   Search,
   Plus,
   LogOut,
@@ -13,6 +12,8 @@ import {
   X,
   Pencil,
   Settings,
+  BarChart3,
+  AlertCircle,
 } from 'lucide-react';
 import {
   supabase,
@@ -22,11 +23,14 @@ import {
 } from './lib/supabase';
 import {
   DEFAULT_CONFIG,
+  PLACEHOLDER_LOGO,
   calcValorTotal,
   exportProductsToCSV,
   formatRD,
   getCategoryMeta,
+  getPrimaryStock,
   getStatusMeta,
+  getStockAlert,
   toNumber,
 } from './lib/inventory';
 import LoginScreen from './components/LoginScreen';
@@ -34,6 +38,8 @@ import StatsBar from './components/StatsBar';
 import ProductCard from './components/ProductCard';
 import ProductModal from './components/ProductModal';
 import SettingsModal from './components/SettingsModal';
+import SummaryModal from './components/SummaryModal';
+import ImageLightbox from './components/ImageLightbox';
 
 const CONFIG_STORAGE_KEY = 'mgt_inventario_config_v1';
 
@@ -67,11 +73,16 @@ export default function App() {
   const [search, setSearch] = useState('');
   const [selectedCat, setSelectedCat] = useState('Todas');
   const [selectedStatus, setSelectedStatus] = useState('Todos');
+  const [selectedLocation, setSelectedLocation] = useState('Todas');
+  const [sortBy, setSortBy] = useState('original'); // 'original' | 'az' | 'valor_desc' | 'stock_asc' | 'reciente'
   const [onlyWithoutPhoto, setOnlyWithoutPhoto] = useState(false);
+  const [onlyLowStock, setOnlyLowStock] = useState(false);
   const [viewMode, setViewMode] = useState('cards'); // 'cards' | 'table'
 
   const [modalProduct, setModalProduct] = useState(null); // null = cerrado, {} = nuevo, producto = editar
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [lightbox, setLightbox] = useState(null);
   const [config, setConfig] = useState(() => {
     try {
       const cached = localStorage.getItem(CONFIG_STORAGE_KEY);
@@ -243,12 +254,28 @@ export default function App() {
     return counts;
   }, [products, config.categories]);
 
+  const availableLocations = useMemo(() => {
+    const set = new Set(config.locations || []);
+    for (const p of products) {
+      if (p.ubicacion && p.ubicacion.trim()) set.add(p.ubicacion.trim());
+    }
+    return [...set];
+  }, [products, config.locations]);
+
+  const lowStockCount = useMemo(
+    () => products.filter((p) => getStockAlert(p).isAlert).length,
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return products.filter((p) => {
+    const list = products.filter((p) => {
       if (selectedCat !== 'Todas' && p.categoria !== selectedCat) return false;
       if (selectedStatus !== 'Todos' && p.estado !== selectedStatus) return false;
+      if (selectedLocation !== 'Todas' && (p.ubicacion || '').trim() !== selectedLocation)
+        return false;
       if (onlyWithoutPhoto && p.imagen_url) return false;
+      if (onlyLowStock && !getStockAlert(p).isAlert) return false;
       if (q) {
         const hay = [
           p.descripcion,
@@ -265,7 +292,85 @@ export default function App() {
       }
       return true;
     });
-  }, [products, search, selectedCat, selectedStatus, onlyWithoutPhoto]);
+
+    if (sortBy === 'az') {
+      return [...list].sort((a, b) =>
+        (a.descripcion || '').localeCompare(b.descripcion || '', 'es')
+      );
+    }
+    if (sortBy === 'valor_desc') {
+      return [...list].sort((a, b) => calcValorTotal(b) - calcValorTotal(a));
+    }
+    if (sortBy === 'stock_asc') {
+      return [...list].sort((a, b) => {
+        const sa = getPrimaryStock(a);
+        const sb = getPrimaryStock(b);
+        return (sa === null ? 999999 : sa) - (sb === null ? 999999 : sb);
+      });
+    }
+    if (sortBy === 'reciente') {
+      return [...list].sort(
+        (a, b) => new Date(b.updated_at || 0) - new Date(a.updated_at || 0)
+      );
+    }
+    return list;
+  }, [
+    products,
+    search,
+    selectedCat,
+    selectedStatus,
+    selectedLocation,
+    onlyWithoutPhoto,
+    onlyLowStock,
+    sortBy,
+  ]);
+
+  async function logMovement(productId, productName, campo, anterior, nuevo, motivo) {
+    try {
+      const prevN = anterior === null || anterior === undefined ? 0 : Number(anterior);
+      const nextN = nuevo === null || nuevo === undefined ? 0 : Number(nuevo);
+      if (prevN === nextN) return;
+      await supabase.from('movimientos').insert([
+        {
+          producto_id: productId,
+          producto_nombre: productName,
+          campo,
+          anterior: prevN,
+          nuevo: nextN,
+          diferencia: nextN - prevN,
+          motivo: motivo || null,
+        },
+      ]);
+    } catch {
+      // Silencioso si aún no se crea la tabla movimientos
+    }
+  }
+
+  async function handleMarkToday(product) {
+    const updates = { estado: 'Actualizado hoy' };
+    setProducts((prev) =>
+      prev.map((p) => (p.id === product.id ? { ...p, ...updates } : p))
+    );
+    const { error } = await supabase
+      .from('productos')
+      .update(updates)
+      .eq('id', product.id);
+    if (error) {
+      showToast('No se pudo actualizar el estado', 'error');
+      fetchProducts();
+    } else {
+      showToast('Marcado como Actualizado hoy');
+    }
+  }
+
+  function handleDuplicateProduct(product) {
+    const { id, created_at, updated_at, orden, ...rest } = product;
+    setModalProduct({
+      ...rest,
+      descripcion: `${product.descripcion} (copia)`,
+      codigo: '',
+    });
+  }
 
   async function handleQuickStep(product, field, delta) {
     const current = toNumber(product[field]);
@@ -296,10 +401,23 @@ export default function App() {
     if (error) {
       showToast('No se pudo actualizar la cantidad', 'error');
       fetchProducts();
+    } else {
+      logMovement(
+        product.id,
+        product.descripcion,
+        field,
+        current,
+        nextVal,
+        delta > 0 ? 'Ajuste rápido (+)' : 'Ajuste rápido (-)'
+      );
     }
   }
 
-  async function handleSaveProduct(original, payload, { imageFile, removeImage }) {
+  async function handleSaveProduct(
+    original,
+    payload,
+    { imageFile, removeImage, motivo }
+  ) {
     let savedRow = null;
 
     if (!original?.id) {
@@ -319,6 +437,27 @@ export default function App() {
         .single();
       if (error) throw error;
       savedRow = data;
+
+      // Registrar cambios de stock en historial
+      if (toNumber(original.cant_mayor) !== toNumber(payload.cant_mayor)) {
+        logMovement(
+          original.id,
+          payload.descripcion,
+          'cant_mayor',
+          original.cant_mayor,
+          payload.cant_mayor,
+          motivo || 'Edición manual'
+        );
+      } else if (toNumber(original.cant_unitaria) !== toNumber(payload.cant_unitaria)) {
+        logMovement(
+          original.id,
+          payload.descripcion,
+          'cant_unitaria',
+          original.cant_unitaria,
+          payload.cant_unitaria,
+          motivo || 'Edición manual'
+        );
+      }
     }
 
     // Manejo de imagen en Supabase Storage
@@ -400,9 +539,11 @@ export default function App() {
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
         <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-              <Package className="w-5 h-5" />
-            </div>
+            <img
+              src="./icon-192.png"
+              alt="MGT"
+              className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0 shadow-sm"
+            />
             <div className="truncate">
               <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate flex items-center gap-2">
                 <span>MGT Inventario</span>
@@ -417,7 +558,7 @@ export default function App() {
                 )}
               </h1>
               <p className="text-[11px] text-slate-500 hidden sm:block">
-                Control interno · Moneda RD$
+                Distribuidora de productos y envase · RD$
               </p>
             </div>
           </div>
@@ -431,6 +572,16 @@ export default function App() {
               title="Recargar datos"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setSummaryOpen(true)}
+              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+              title="Resumen por categoría e historial de movimientos"
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span className="hidden lg:inline">Resumen</span>
             </button>
 
             <button
@@ -570,6 +721,45 @@ export default function App() {
               ))}
             </select>
 
+            <select
+              value={selectedLocation}
+              onChange={(e) => setSelectedLocation(e.target.value)}
+              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
+            >
+              <option value="Todas">Ubicación: Todas</option>
+              {availableLocations.map((loc) => (
+                <option key={loc} value={loc}>
+                  {loc}
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
+            >
+              <option value="original">Orden: Original</option>
+              <option value="az">Orden: A → Z</option>
+              <option value="valor_desc">Orden: Mayor valor RD$</option>
+              <option value="stock_asc">Orden: Menor stock</option>
+              <option value="reciente">Orden: Recién editados</option>
+            </select>
+
+            <button
+              type="button"
+              onClick={() => setOnlyLowStock((v) => !v)}
+              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
+                onlyLowStock
+                  ? 'bg-rose-50 border-rose-300 text-rose-700'
+                  : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+              }`}
+              title="Mostrar solo artículos agotados o con stock bajo"
+            >
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>Stock bajo ({lowStockCount})</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setOnlyWithoutPhoto((v) => !v)}
@@ -619,14 +809,23 @@ export default function App() {
             Mostrando <strong className="text-slate-800">{filteredProducts.length}</strong>{' '}
             de {products.length} artículos
           </span>
-          {(search || selectedCat !== 'Todas' || selectedStatus !== 'Todos' || onlyWithoutPhoto) && (
+          {(search ||
+            selectedCat !== 'Todas' ||
+            selectedStatus !== 'Todos' ||
+            selectedLocation !== 'Todas' ||
+            sortBy !== 'original' ||
+            onlyWithoutPhoto ||
+            onlyLowStock) && (
             <button
               type="button"
               onClick={() => {
                 setSearch('');
                 setSelectedCat('Todas');
                 setSelectedStatus('Todos');
+                setSelectedLocation('Todas');
+                setSortBy('original');
                 setOnlyWithoutPhoto(false);
+                setOnlyLowStock(false);
               }}
               className="text-indigo-600 hover:underline font-medium"
             >
@@ -661,6 +860,8 @@ export default function App() {
                 statuses={config.statuses}
                 onEdit={setModalProduct}
                 onQuickStep={handleQuickStep}
+                onMarkToday={handleMarkToday}
+                onZoom={setLightbox}
               />
             ))}
           </div>
@@ -683,7 +884,7 @@ export default function App() {
                 {filteredProducts.map((p) => {
                   const cat = getCategoryMeta(p.categoria, config.categories);
                   const st = getStatusMeta(p.estado, config.statuses);
-                  const img = resolveImg(p) || cat.genericImage;
+                  const img = resolveImg(p) || PLACEHOLDER_LOGO;
                   return (
                     <tr
                       key={p.id}
@@ -768,6 +969,8 @@ export default function App() {
           onClose={() => setModalProduct(null)}
           onSave={handleSaveProduct}
           onDelete={handleDeleteProduct}
+          onDuplicate={handleDuplicateProduct}
+          onZoom={setLightbox}
         />
       )}
 
@@ -778,6 +981,26 @@ export default function App() {
           products={products}
           onClose={() => setSettingsOpen(false)}
           onSave={handleSaveConfig}
+        />
+      )}
+
+      {/* Modal de resumen por categoría e historial */}
+      {summaryOpen && (
+        <SummaryModal
+          products={products}
+          categories={config.categories}
+          onSelectCategory={setSelectedCat}
+          onClose={() => setSummaryOpen(false)}
+        />
+      )}
+
+      {/* Vista ampliada de imagen (Zoom / Lightbox) */}
+      {lightbox && (
+        <ImageLightbox
+          src={lightbox.src}
+          title={lightbox.title}
+          subtitle={lightbox.subtitle}
+          onClose={() => setLightbox(null)}
         />
       )}
 

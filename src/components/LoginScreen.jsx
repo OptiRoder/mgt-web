@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Lock, Mail, Package, AlertCircle, Loader2 } from 'lucide-react';
+import { Lock, Mail, AlertCircle, Loader2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
+import { PLACEHOLDER_LOGO } from '../lib/inventory';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -32,17 +33,16 @@ export default function LoginScreen() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-emerald-950 via-slate-900 to-emerald-950 px-4">
       <div className="w-full max-w-sm bg-white rounded-2xl shadow-2xl p-7 border border-slate-100">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="w-14 h-14 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 mb-3">
-            <Package className="w-7 h-7" />
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
-            MGT Inventario
-          </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Acceso privado de administración
+          <img
+            src={PLACEHOLDER_LOGO}
+            alt="MGT Distribuidora de productos y envase"
+            className="h-20 object-contain mb-2"
+          />
+          <p className="text-xs font-medium text-slate-500">
+            Acceso privado de inventario
           </p>
         </div>
 
@@ -60,7 +60,7 @@ export default function LoginScreen() {
                 placeholder="admin@mgt.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition"
               />
             </div>
           </div>
@@ -78,7 +78,7 @@ export default function LoginScreen() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition"
+                className="w-full pl-10 pr-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none transition"
               />
             </div>
           </div>
@@ -93,7 +93,7 @@ export default function LoginScreen() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 px-4 bg-indigo-600 hover:bg-indigo-700 active:bg-indigo-800 disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-md shadow-indigo-600/20 transition flex items-center justify-center gap-2"
+            className="w-full py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 active:bg-emerald-950 disabled:opacity-60 text-white font-semibold text-sm rounded-xl shadow-md shadow-emerald-900/20 transition flex items-center justify-center gap-2"
           >
             {loading ? (
               <>
