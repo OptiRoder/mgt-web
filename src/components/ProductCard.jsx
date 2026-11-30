@@ -13,8 +13,9 @@ import {
   calcValorTotal,
   formatRD,
   getCategoryMeta,
-  getStatusMeta,
+  getDynamicStatusMeta,
   getStockAlert,
+  isUpdatedToday,
   toNumber,
 } from '../lib/inventory';
 
@@ -29,12 +30,12 @@ export default function ProductCard({
   onZoom,
 }) {
   const cat = getCategoryMeta(product.categoria, categories);
-  const status = getStatusMeta(product.estado, statuses);
+  const status = getDynamicStatusMeta(product, statuses);
   const stockAlert = getStockAlert(product);
   const hasRealImg = Boolean(imageUrl);
   const valorTotal = calcValorTotal(product);
   const isEnvase = product.categoria === 'Envases';
-  const isAlreadyToday = product.estado === 'Actualizado hoy';
+  const isAlreadyToday = isUpdatedToday(product);
 
   // Campo principal para ajuste rápido (+/-)
   const stepField =

@@ -208,6 +208,54 @@ export function getStatusMeta(statusId, statuses = DEFAULT_STATUSES) {
   };
 }
 
+export function isUpdatedToday(p) {
+  if (p?.estado !== 'Actualizado hoy') return false;
+  if (!p?.updated_at) return true;
+  const d = new Date(p.updated_at);
+  if (Number.isNaN(d.getTime())) return true;
+  const now = new Date();
+  return (
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate()
+  );
+}
+
+/**
+ * Devuelve la etiqueta visual del estado:
+ * Si el estado es "Actualizado hoy" pero la última modificación fue otro día,
+ * muestra dinámicamente "Actualizado 29 nov" (o con año si es otro año).
+ */
+export function getDynamicStatusMeta(product, statuses = DEFAULT_STATUSES) {
+  const base = getStatusMeta(product?.estado, statuses);
+  if (product?.estado !== 'Actualizado hoy' || !product?.updated_at) {
+    return base;
+  }
+  const d = new Date(product.updated_at);
+  if (Number.isNaN(d.getTime())) return base;
+  const now = new Date();
+  const sameDay =
+    d.getFullYear() === now.getFullYear() &&
+    d.getMonth() === now.getMonth() &&
+    d.getDate() === now.getDate();
+
+  if (sameDay) {
+    return { ...base, label: 'Actualizado hoy', isToday: true };
+  }
+
+  const sameYear = d.getFullYear() === now.getFullYear();
+  const dateStr = d.toLocaleDateString('es-DO', {
+    day: 'numeric',
+    month: 'short',
+    ...(sameYear ? {} : { year: 'numeric' }),
+  });
+  return {
+    ...base,
+    label: `Actualizado ${dateStr}`,
+    isToday: false,
+  };
+}
+
 export const PLACEHOLDER_LOGO = './img/logo-mgt.png';
 
 export function toNumber(val) {
@@ -292,7 +340,7 @@ export function exportProductsToCSV(products) {
     p.descripcion,
     p.subcategoria_tamano,
     p.ubicacion,
-    p.estado,
+    getDynamicStatusMeta(p).label,
     p.cant_unitaria,
     p.unidad_minima,
     p.precio_unitario,

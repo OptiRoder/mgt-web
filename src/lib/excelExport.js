@@ -1,4 +1,10 @@
-import { calcValorTotal, getCategoryMeta, getStatusMeta, toNumber } from './inventory';
+import {
+  calcValorTotal,
+  getCategoryMeta,
+  getDynamicStatusMeta,
+  isUpdatedToday,
+  toNumber,
+} from './inventory';
 
 const EXCELJS_CDN =
   'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';
@@ -173,7 +179,7 @@ export async function exportProductsToExcel({
 
   // KPIs en G2:M6
   const totalArticulos = products.length;
-  const actualizadosHoy = products.filter((p) => p.estado === 'Actualizado hoy').length;
+  const actualizadosHoy = products.filter((p) => isUpdatedToday(p)).length;
   const otraZona = products.filter((p) => p.estado === 'Posible en otra zona').length;
   const pendientes = products.filter(
     (p) => p.estado === 'Pendiente detalle' || p.estado === 'Sin actualizar 2do nivel'
@@ -350,7 +356,7 @@ export async function exportProductsToExcel({
       const realImgUrl = includeImages ? resolveImg(p) : null;
       row.height = includeImages && realImgUrl ? 46 : 21;
 
-      const stMeta = getStatusMeta(p.estado, statuses);
+      const stMeta = getDynamicStatusMeta(p, statuses);
       const stColor = STATUS_EXCEL_COLORS[stMeta.color] || STATUS_EXCEL_COLORS.slate;
 
       if (isEnvase) {

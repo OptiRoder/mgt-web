@@ -1,11 +1,11 @@
 import React from 'react';
 import { Package, DollarSign, CheckCircle2, MapPin, AlertTriangle } from 'lucide-react';
-import { calcValorTotal, formatRD } from '../lib/inventory';
+import { calcValorTotal, formatRD, isUpdatedToday } from '../lib/inventory';
 
 export default function StatsBar({ products, onFilterStatus, activeStatus }) {
   const totalItems = products.length;
   const valorTotal = products.reduce((acc, p) => acc + calcValorTotal(p), 0);
-  const actualizadosHoy = products.filter((p) => p.estado === 'Actualizado hoy').length;
+  const actualizadosHoy = products.filter((p) => isUpdatedToday(p)).length;
   const otraZona = products.filter((p) => p.estado === 'Posible en otra zona').length;
   const pendientes = products.filter(
     (p) => p.estado === 'Pendiente detalle' || p.estado === 'Sin actualizar 2do nivel'

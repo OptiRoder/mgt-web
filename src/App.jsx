@@ -31,8 +31,8 @@ import {
   exportProductsToCSV,
   formatRD,
   getCategoryMeta,
+  getDynamicStatusMeta,
   getPrimaryStock,
-  getStatusMeta,
   getStockAlert,
   toNumber,
 } from './lib/inventory';
@@ -353,13 +353,14 @@ export default function App() {
   }
 
   async function handleMarkToday(product) {
-    const updates = { estado: 'Actualizado hoy' };
+    const nowIso = new Date().toISOString();
+    const updates = { estado: 'Actualizado hoy', updated_at: nowIso };
     setProducts((prev) =>
       prev.map((p) => (p.id === product.id ? { ...p, ...updates } : p))
     );
     const { error } = await supabase
       .from('productos')
-      .update(updates)
+      .update({ estado: 'Actualizado hoy', updated_at: nowIso })
       .eq('id', product.id);
     if (error) {
       showToast('No se pudo actualizar el estado', 'error');
@@ -384,6 +385,7 @@ export default function App() {
     const updates = {
       [field]: nextVal,
       estado: 'Actualizado hoy',
+      updated_at: new Date().toISOString(),
     };
     // Si es Envase y tiene unidades_por_mayor, recalcula cant_unitaria
     if (
@@ -975,7 +977,7 @@ export default function App() {
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => {
                   const cat = getCategoryMeta(p.categoria, config.categories);
-                  const st = getStatusMeta(p.estado, config.statuses);
+                  const st = getDynamicStatusMeta(p, config.statuses);
                   const img = resolveImg(p) || cat.genericImage;
                   return (
                     <tr
