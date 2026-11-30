@@ -105,18 +105,48 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
 }
 
 export async function uploadProductImage(productId, fileOrBlob) {
-  const blob =
-    fileOrBlob instanceof Blob && fileOrBlob.type === 'image/jpeg' && fileOrBlob.size < 450000
-      ? fileOrBlob
-      : await compressImage(fileOrBlob);
-  const uploadFile = new File([blob], `foto_${Date.now()}.jpg`, {
-    type: 'image/jpeg',
-  });
-  const path = `${productId}/${Date.now()}.jpg`;
+  let uploadFile = null;
+  let ext = 'jpg';
+  let contentType = 'image/jpeg';
+
+  // Si ya es un JPEG comprimido pequeño (ej. desde la cámara integrada), súbelo directo
+  if (
+    fileOrBlob instanceof Blob &&
+    fileOrBlob.type === 'image/jpeg' &&
+    fileOrBlob.size < 600000
+  ) {
+    uploadFile = new File([fileOrBlob], `foto_${Date.now()}.jpg`, {
+      type: 'image/jpeg',
+    });
+  } else {
+    // Intenta comprimir; si el navegador no puede decodificar el formato (ej. HEIC/HEIF),
+    // sube el archivo original tal cual sin bloquear al usuario.
+    try {
+      const blob = await compressImage(fileOrBlob);
+      uploadFile = new File([blob], `foto_${Date.now()}.jpg`, {
+        type: 'image/jpeg',
+      });
+    } catch {
+      const origName = fileOrBlob?.name || '';
+      const matchedExt = origName.includes('.')
+        ? origName.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '')
+        : '';
+      ext = matchedExt || 'jpg';
+      contentType = fileOrBlob?.type || 'image/jpeg';
+      uploadFile =
+        fileOrBlob instanceof File
+          ? fileOrBlob
+          : new File([fileOrBlob], `foto_${Date.now()}.${ext}`, {
+              type: contentType,
+            });
+    }
+  }
+
+  const path = `${productId}/${Date.now()}.${ext}`;
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
     .upload(path, uploadFile, {
-      contentType: 'image/jpeg',
+      contentType,
       upsert: true,
     });
   if (error) throw error;
