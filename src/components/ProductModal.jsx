@@ -10,7 +10,7 @@ import {
   Copy,
   History,
 } from 'lucide-react';
-import { supabase } from '../lib/supabase';
+import { supabase, compressImage } from '../lib/supabase';
 import {
   COLOR_THEMES,
   calcValorTotal,
@@ -84,12 +84,22 @@ export default function ProductModal({
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(imageUrl || null);
+  const [compressing, setCompressing] = useState(false);
   const [removeImage, setRemoveImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState('');
   const fileInputRef = useRef(null);
   const cameraInputRef = useRef(null);
+  const previewObjectUrlRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+    };
+  }, []);
 
   const catMeta = getCategoryMeta(form.categoria, categories);
   const isEnvase = form.categoria === 'Envases';
@@ -118,17 +128,41 @@ export default function ProductModal({
     });
   }
 
-  function handleFileChange(e) {
+  async function handleFileChange(e) {
     const file = e.target.files?.[0];
     if (!file) return;
-    setImageFile(file);
+    setError('');
     setRemoveImage(false);
-    const reader = new FileReader();
-    reader.onload = (ev) => setImagePreview(ev.target.result);
-    reader.readAsDataURL(file);
+    setCompressing(true);
+    try {
+      // Comprime inmediatamente en baja memoria antes de previsualizar
+      const compressedBlob = await compressImage(file, 1024, 0.78);
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+      const nextUrl = URL.createObjectURL(compressedBlob);
+      previewObjectUrlRef.current = nextUrl;
+      setImageFile(compressedBlob);
+      setImagePreview(nextUrl);
+    } catch {
+      // Fallback directo con ObjectURL (sin base64)
+      if (previewObjectUrlRef.current) {
+        URL.revokeObjectURL(previewObjectUrlRef.current);
+      }
+      const nextUrl = URL.createObjectURL(file);
+      previewObjectUrlRef.current = nextUrl;
+      setImageFile(file);
+      setImagePreview(nextUrl);
+    } finally {
+      setCompressing(false);
+    }
   }
 
   function handleRemovePhoto() {
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+      previewObjectUrlRef.current = null;
+    }
     setImageFile(null);
     setImagePreview(null);
     setRemoveImage(true);
@@ -687,13 +721,17 @@ export default function ProductModal({
             </button>
             <button
               type="button"
-              disabled={saving}
+              disabled={saving || compressing}
               onClick={handleSubmit}
               className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
             >
               {saving ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" /> Guardando...
+                </>
+              ) : compressing ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Optimizando foto...
                 </>
               ) : (
                 <>

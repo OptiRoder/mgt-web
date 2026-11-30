@@ -11,49 +11,104 @@ export const STORAGE_BUCKET = 'productos-img';
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
- * Comprime una imagen en el navegador antes de subirla para ahorrar espacio
- * en el plan gratuito de Supabase Storage (1 GB).
+ * Comprime una imagen con bajo consumo de RAM (evita FileReader/base64 en fotos
+ * grandes de cámara en Android/iOS). Usa createImageBitmap con resize nativo
+ * cuando está disponible y libera el canvas/objectURL inmediatamente.
  */
-export async function compressImage(file, maxSize = 1024, quality = 0.8) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('No se pudo leer la imagen'));
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Archivo de imagen inválido'));
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxSize || height > maxSize) {
-          if (width > height) {
-            height = Math.round((height * maxSize) / width);
-            width = maxSize;
-          } else {
-            width = Math.round((width * maxSize) / height);
-            height = maxSize;
-          }
+export async function compressImage(file, maxSize = 1024, quality = 0.78) {
+  // Ruta optimizada de baja memoria (Chrome Android, Safari 15+, Edge, Firefox)
+  if (typeof createImageBitmap === 'function') {
+    try {
+      const probe = await createImageBitmap(file);
+      let width = probe.width;
+      let height = probe.height;
+      probe.close();
+
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
         }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, width, height);
+      }
+
+      const resized = await createImageBitmap(file, {
+        resizeWidth: width,
+        resizeHeight: height,
+        resizeQuality: 'medium',
+      });
+
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(resized, 0, 0, width, height);
+      resized.close();
+
+      const blob = await new Promise((resolve, reject) => {
         canvas.toBlob(
-          (blob) => {
-            if (!blob) return reject(new Error('Error al comprimir imagen'));
-            resolve(blob);
-          },
+          (b) => (b ? resolve(b) : reject(new Error('Error al comprimir imagen'))),
           'image/jpeg',
           quality
         );
-      };
-      img.src = e.target.result;
+      });
+      // Liberar memoria de canvas explícitamente en móviles
+      canvas.width = 0;
+      canvas.height = 0;
+      return blob;
+    } catch {
+      // Fallback al método con ObjectURL si el navegador no soporta resizeWidth
+    }
+  }
+
+  // Fallback seguro usando ObjectURL (sin convertir a base64 en RAM)
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Archivo de imagen inválido'));
     };
-    reader.readAsDataURL(file);
+    img.onload = () => {
+      let { width, height } = img;
+      if (width > maxSize || height > maxSize) {
+        if (width > height) {
+          height = Math.round((height * maxSize) / width);
+          width = maxSize;
+        } else {
+          width = Math.round((width * maxSize) / height);
+          height = maxSize;
+        }
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      URL.revokeObjectURL(objectUrl);
+
+      canvas.toBlob(
+        (blob) => {
+          canvas.width = 0;
+          canvas.height = 0;
+          if (!blob) return reject(new Error('Error al comprimir imagen'));
+          resolve(blob);
+        },
+        'image/jpeg',
+        quality
+      );
+    };
+    img.src = objectUrl;
   });
 }
 
-export async function uploadProductImage(productId, file) {
-  const blob = await compressImage(file);
+export async function uploadProductImage(productId, fileOrBlob) {
+  const blob =
+    fileOrBlob instanceof Blob && fileOrBlob.type === 'image/jpeg' && fileOrBlob.size < 450000
+      ? fileOrBlob
+      : await compressImage(fileOrBlob);
   const path = `${productId}/${Date.now()}.jpg`;
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
