@@ -11,6 +11,7 @@ import {
   History,
 } from 'lucide-react';
 import { supabase, compressImage } from '../lib/supabase';
+import CameraCaptureModal from './CameraCaptureModal';
 import {
   COLOR_THEMES,
   calcValorTotal,
@@ -84,6 +85,7 @@ export default function ProductModal({
 
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState(imageUrl || null);
+  const [cameraOpen, setCameraOpen] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [removeImage, setRemoveImage] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -156,6 +158,19 @@ export default function ProductModal({
     } finally {
       setCompressing(false);
     }
+  }
+
+  function handleCameraCaptured(blob) {
+    setCameraOpen(false);
+    setError('');
+    setRemoveImage(false);
+    if (previewObjectUrlRef.current) {
+      URL.revokeObjectURL(previewObjectUrlRef.current);
+    }
+    const nextUrl = URL.createObjectURL(blob);
+    previewObjectUrlRef.current = nextUrl;
+    setImageFile(blob);
+    setImagePreview(nextUrl);
   }
 
   function handleRemovePhoto() {
@@ -293,18 +308,22 @@ export default function ProductModal({
                 Puedes tomar una foto directo con la cámara del celular o subirla desde tu galería. Se comprime automáticamente.
               </p>
               <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2.5">
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition">
+                <button
+                  type="button"
+                  onClick={() => setCameraOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                >
                   <Camera className="w-3.5 h-3.5" />
                   <span>Tomar foto</span>
-                  <input
-                    ref={cameraInputRef}
-                    type="file"
-                    accept="image/*"
-                    capture="environment"
-                    onChange={handleFileChange}
-                    className="sr-only"
-                  />
-                </label>
+                </button>
+                <input
+                  ref={cameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onChange={handleFileChange}
+                  className="sr-only"
+                />
                 <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition">
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>Galería</span>
@@ -326,6 +345,11 @@ export default function ProductModal({
                   </button>
                 )}
               </div>
+              {imageFile && (
+                <p className="text-[11px] font-semibold text-emerald-700 mt-1.5">
+                  ✓ Foto lista — presiona "Guardar" abajo para subirla.
+                </p>
+              )}
             </div>
           </div>
 
@@ -667,8 +691,14 @@ export default function ProductModal({
           )}
         </form>
 
-        {/* Pie del modal */}
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        {/* Pie del modal (con errores siempre visibles en móvil) */}
+        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 space-y-2.5">
+          {error && (
+            <div className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5">
+              ⚠️ {error}
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Calculator className="w-4 h-4 text-emerald-600" />
             <div>
@@ -740,8 +770,17 @@ export default function ProductModal({
               )}
             </button>
           </div>
+          </div>
         </div>
       </div>
+
+      {cameraOpen && (
+        <CameraCaptureModal
+          onCapture={handleCameraCaptured}
+          onClose={() => setCameraOpen(false)}
+          onFallbackNative={() => cameraInputRef.current?.click()}
+        />
+      )}
     </div>
   );
 }

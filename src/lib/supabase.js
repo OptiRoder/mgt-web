@@ -109,10 +109,13 @@ export async function uploadProductImage(productId, fileOrBlob) {
     fileOrBlob instanceof Blob && fileOrBlob.type === 'image/jpeg' && fileOrBlob.size < 450000
       ? fileOrBlob
       : await compressImage(fileOrBlob);
+  const uploadFile = new File([blob], `foto_${Date.now()}.jpg`, {
+    type: 'image/jpeg',
+  });
   const path = `${productId}/${Date.now()}.jpg`;
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
-    .upload(path, blob, {
+    .upload(path, uploadFile, {
       contentType: 'image/jpeg',
       upsert: true,
     });
