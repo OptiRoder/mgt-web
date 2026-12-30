@@ -43,7 +43,7 @@ export default function LoginScreen() {
               <img
                 src={PLACEHOLDER_LOGO}
                 alt="MGT Distribuidora de productos y envase"
-                className="h-16 object-contain mb-3"
+                className="h-24 object-contain mix-blend-multiply mb-2"
               />
               <span className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-stone-500">
                 Inventario Interno · RD$
@@ -122,7 +122,7 @@ export default function LoginScreen() {
             </form>
           </div>
 
-          <p className="text-center text-[11px] text-stone-400 mt-4 font-mono">
+          <p className="text-center text-[11px] text-stone-500 mt-4 font-mono">
             MGT Distribuidora · Acceso restringido
           </p>
         </div>
