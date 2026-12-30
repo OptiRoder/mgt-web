@@ -2,8 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { X, Plus, Trash2, Save, Loader2, Tag, Layers, MapPin } from 'lucide-react';
 import { COLOR_THEMES, GENERIC_IMAGE_BY_CATEGORY } from '../lib/inventory';
 
-const EMOJI_PRESETS = ['📦', '🧪', '💧', '⚗️', '🕯️', '🎨', '🌸', '🧴', '🧼', '🧽', '🏷️', '✨', '🌿', '🛢️', '💊', '🔧'];
-
 export default function SettingsModal({ config, products, onClose, onSave }) {
   const [tab, setTab] = useState('categories'); // 'categories' | 'statuses' | 'lists'
   const [categories, setCategories] = useState(config.categories);
@@ -14,7 +12,6 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
 
   // Inputs para agregar nuevos elementos
   const [newCatName, setNewCatName] = useState('');
-  const [newCatEmoji, setNewCatEmoji] = useState('🧴');
   const [newCatUnit, setNewCatUnit] = useState('Unidad');
   const [newCatMayor, setNewCatMayor] = useState('Caja');
   const [newCatSubLabel, setNewCatSubLabel] = useState('Subcategoría');
@@ -61,7 +58,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
       {
         id: name,
         label: name,
-        emoji: newCatEmoji.trim() || '📦',
+        emoji: '',
         defaultUnit: newCatUnit.trim() || 'Unidad',
         defaultMayor: newCatMayor.trim() || 'Caja',
         subLabel: newCatSubLabel.trim() || 'Subcategoría',
@@ -133,6 +130,9 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Configurar inventario"
       onClick={() => !saving && onClose()}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4"
     >
@@ -143,31 +143,32 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
         {/* Cabecera */}
         <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-stone-900">
               Configurar Inventario
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               Agrega o quita categorías, estados, ubicaciones y unidades
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition"
+            aria-label="Cerrar"
+            className="p-2 rounded-lg hover:bg-stone-200/70 text-stone-500 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Pestañas */}
-        <div className="px-5 pt-3 border-b border-slate-200 flex gap-2 bg-white">
+        <div className="px-5 pt-3 border-b border-stone-200 flex gap-2 bg-white">
           <button
             type="button"
             onClick={() => { setTab('categories'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'categories'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-mgt-700 text-mgt-700'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -178,8 +179,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             onClick={() => { setTab('statuses'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'statuses'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-mgt-700 text-mgt-700'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <Tag className="w-4 h-4" />
@@ -190,8 +191,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             onClick={() => { setTab('lists'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'lists'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-mgt-700 text-mgt-700'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <MapPin className="w-4 h-4" />
@@ -223,55 +224,26 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             <>
               <form
                 onSubmit={handleAddCategory}
-                className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3"
+                className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-3"
               >
-                <div className="text-xs font-bold text-slate-700 uppercase">
+                <div className="text-xs font-bold text-stone-700 uppercase">
                   Nueva Categoría
                 </div>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Nombre *
-                    </label>
-                    <input
-                      type="text"
-                      value={newCatName}
-                      onChange={(e) => setNewCatName(e.target.value)}
-                      placeholder="Ej. Tapas y Atomizadores, Jabones..."
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                      Ícono / Emoji
-                    </label>
-                    <input
-                      type="text"
-                      value={newCatEmoji}
-                      onChange={(e) => setNewCatEmoji(e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500 text-center"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap gap-1">
-                  {EMOJI_PRESETS.map((em) => (
-                    <button
-                      key={em}
-                      type="button"
-                      onClick={() => setNewCatEmoji(em)}
-                      className={`w-7 h-7 rounded-lg text-sm flex items-center justify-center border transition ${
-                        newCatEmoji === em
-                          ? 'bg-indigo-50 border-indigo-400'
-                          : 'bg-white border-slate-200 hover:bg-slate-100'
-                      }`}
-                    >
-                      {em}
-                    </button>
-                  ))}
+                <div>
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
+                    Nombre *
+                  </label>
+                  <input
+                    type="text"
+                    value={newCatName}
+                    onChange={(e) => setNewCatName(e.target.value)}
+                    placeholder="Ej. Tapas y Atomizadores, Jabones..."
+                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
+                  />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
                       Unidad mínima
                     </label>
                     <input
@@ -279,11 +251,11 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       value={newCatUnit}
                       onChange={(e) => setNewCatUnit(e.target.value)}
                       placeholder="Unidad / ml / gr"
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
                       Presentación mayor
                     </label>
                     <input
@@ -291,11 +263,11 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       value={newCatMayor}
                       onChange={(e) => setNewCatMayor(e.target.value)}
                       placeholder="Caja / Galón / Faldo"
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    <label className="block text-[11px] font-medium text-stone-600 mb-1">
                       Campo detalle
                     </label>
                     <input
@@ -303,7 +275,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       value={newCatSubLabel}
                       onChange={(e) => setNewCatSubLabel(e.target.value)}
                       placeholder="Subcategoría / Tamaño"
-                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                      className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                     />
                   </div>
                 </div>
@@ -321,15 +293,17 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   return (
                     <div
                       key={c.id}
-                      className="flex items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-slate-200"
+                      className="flex items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-stone-200"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="text-xl">{c.emoji}</span>
+                        <span className="w-7 h-7 rounded-lg bg-stone-100 border border-stone-200 text-stone-600 font-mono text-[11px] font-semibold flex items-center justify-center shrink-0">
+                          {(c.label || '?').slice(0, 2).toUpperCase()}
+                        </span>
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-slate-800 truncate">
+                          <div className="text-sm font-semibold text-stone-800 truncate">
                             {c.label}
                           </div>
-                          <div className="text-[11px] text-slate-400">
+                          <div className="text-[11px] text-stone-400 font-mono tabular-nums">
                             {c.defaultUnit} · {c.defaultMayor} · {used} productos
                           </div>
                         </div>
@@ -343,7 +317,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                             ? 'No se puede eliminar porque tiene productos asignados'
                             : 'Eliminar categoría'
                         }
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 transition"
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 transition"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -358,9 +332,9 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             <>
               <form
                 onSubmit={handleAddStatus}
-                className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-3"
+                className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-3"
               >
-                <div className="text-xs font-bold text-slate-700 uppercase">
+                <div className="text-xs font-bold text-stone-700 uppercase">
                   Nuevo Estado
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2.5">
@@ -369,7 +343,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                     value={newStatusName}
                     onChange={(e) => setNewStatusName(e.target.value)}
                     placeholder="Ej. Agotado, Por pedir, En revisión..."
-                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                   <button
                     type="submit"
@@ -379,7 +353,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   </button>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] font-medium text-slate-500">Color:</span>
+                  <span className="text-[11px] font-medium text-stone-500">Color:</span>
                   {Object.entries(COLOR_THEMES).map(([key, theme]) => (
                     <button
                       key={key}
@@ -387,8 +361,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       onClick={() => setNewStatusColor(key)}
                       className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-xs font-medium border transition ${
                         newStatusColor === key
-                          ? `${theme.badge} ring-2 ring-slate-400`
-                          : 'bg-white border-slate-200 text-slate-600'
+                          ? `${theme.badge} ring-2 ring-stone-400`
+                          : 'bg-white border-stone-200 text-stone-600'
                       }`}
                     >
                       <span className={`w-2.5 h-2.5 rounded-full ${theme.swatch}`} />
@@ -405,7 +379,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   return (
                     <div
                       key={s.id}
-                      className="flex items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-slate-200"
+                      className="flex items-center justify-between gap-2 p-2.5 bg-white rounded-xl border border-stone-200"
                     >
                       <div className="flex items-center gap-2.5">
                         <span
@@ -414,7 +388,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                           <span className={`w-2 h-2 rounded-full ${theme.dot}`} />
                           {s.label}
                         </span>
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-stone-400">
                           {used} productos
                         </span>
                       </div>
@@ -427,7 +401,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                             ? 'Hay productos usando este estado'
                             : 'Eliminar estado'
                         }
-                        className="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 transition"
+                        className="p-1.5 rounded-lg text-stone-400 hover:text-red-600 hover:bg-red-50 disabled:opacity-30 transition"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -441,8 +415,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
           {tab === 'lists' && (
             <div className="space-y-5">
               {/* Ubicaciones */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                <div className="text-xs font-bold text-slate-700 uppercase">
+              <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-2.5">
+                <div className="text-xs font-bold text-stone-700 uppercase">
                   Ubicaciones frecuentes
                 </div>
                 <div className="flex gap-2">
@@ -457,7 +431,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       }
                     }}
                     placeholder="Ej. Estante 3, Bodega nueva..."
-                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                   <button
                     type="button"
@@ -473,13 +447,13 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   {locations.map((loc) => (
                     <span
                       key={loc}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-700"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs text-stone-700"
                     >
                       {loc}
                       <button
                         type="button"
                         onClick={() => setLocations((prev) => prev.filter((x) => x !== loc))}
-                        className="text-slate-400 hover:text-red-500"
+                        className="text-stone-400 hover:text-red-500"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -489,8 +463,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
               </div>
 
               {/* Unidades mínimas */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                <div className="text-xs font-bold text-slate-700 uppercase">
+              <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-2.5">
+                <div className="text-xs font-bold text-stone-700 uppercase">
                   Unidades mínimas sugeridas
                 </div>
                 <div className="flex gap-2">
@@ -505,7 +479,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       }
                     }}
                     placeholder="Ej. Litro, Docena, Frasco..."
-                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                   <button
                     type="button"
@@ -519,13 +493,13 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   {units.map((u) => (
                     <span
                       key={u}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-700"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs text-stone-700"
                     >
                       {u}
                       <button
                         type="button"
                         onClick={() => setUnits((prev) => prev.filter((x) => x !== u))}
-                        className="text-slate-400 hover:text-red-500"
+                        className="text-stone-400 hover:text-red-500"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -535,8 +509,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
               </div>
 
               {/* Presentaciones mayores */}
-              <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2.5">
-                <div className="text-xs font-bold text-slate-700 uppercase">
+              <div className="bg-stone-50 p-3.5 rounded-xl border border-stone-200 space-y-2.5">
+                <div className="text-xs font-bold text-stone-700 uppercase">
                   Presentaciones mayores sugeridas
                 </div>
                 <div className="flex gap-2">
@@ -551,7 +525,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                       }
                     }}
                     placeholder="Ej. Bidón, Cubeta, Paleta..."
-                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="flex-1 px-3 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                   <button
                     type="button"
@@ -567,13 +541,13 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   {mayorUnits.map((m) => (
                     <span
                       key={m}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs text-slate-700"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs text-stone-700"
                     >
                       {m}
                       <button
                         type="button"
                         onClick={() => setMayorUnits((prev) => prev.filter((x) => x !== m))}
-                        className="text-slate-400 hover:text-red-500"
+                        className="text-stone-400 hover:text-red-500"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -592,11 +566,11 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
         </div>
 
         {/* Pie */}
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-stone-200 bg-stone-50 flex items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition"
+            className="px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-200/70 rounded-xl transition"
           >
             Cancelar
           </button>

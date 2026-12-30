@@ -256,7 +256,7 @@ export async function exportProductsToExcel({
     const r = ws.getRow(curRow);
     r.height = 18;
     const vals = [
-      `${meta.emoji} ${meta.label}`,
+      meta.label,
       list.length,
       list.filter((p) => isUpdatedToday(p)).length,
       list.filter((p) => p.estado === 'Posible en otra zona').length,
@@ -301,7 +301,7 @@ export async function exportProductsToExcel({
     // Banner de categoría
     ws.mergeCells(curRow, includeImages ? 1 : 2, curRow, 13);
     const catBanner = ws.getCell(curRow, includeImages ? 1 : 2);
-    catBanner.value = `${meta.emoji} ${meta.label.toUpperCase()} (${list.length})`;
+    catBanner.value = `${meta.label.toUpperCase()} (${list.length})`;
     catBanner.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
     catBanner.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F5132' } };
     catBanner.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };

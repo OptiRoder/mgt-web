@@ -9,6 +9,9 @@ import {
   Calculator,
   Copy,
   History,
+  Package,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { supabase, compressImage } from '../lib/supabase';
 import CameraCaptureModal from './CameraCaptureModal';
@@ -273,16 +276,21 @@ export default function ProductModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={isNew ? 'Nuevo producto' : 'Editar producto'}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4"
+    >
       <div className="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-xl sm:rounded-xl border border-stone-200 shadow-2xl flex flex-col overflow-hidden">
         {/* Cabecera */}
         <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base sm:text-lg font-bold text-stone-900">
               {isNew ? 'Nuevo Producto' : 'Editar Producto'}
             </h2>
             {!isNew && product.updated_at && (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-stone-500">
                 Última edición:{' '}
                 {new Date(product.updated_at).toLocaleString('es-DO', {
                   dateStyle: 'medium',
@@ -294,7 +302,8 @@ export default function ProductModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition"
+            aria-label="Cerrar"
+            className="p-2 rounded-lg hover:bg-stone-200/70 text-stone-500 transition"
           >
             <X className="w-5 h-5" />
           </button>
@@ -324,14 +333,14 @@ export default function ProductModal({
             </div>
           )}
           {/* Foto del producto */}
-          <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
+          <div className="flex flex-col sm:flex-row items-center gap-4 bg-stone-50 p-3.5 rounded-xl border border-stone-200/80">
             <div
               onClick={() =>
                 imagePreview &&
                 onZoom &&
                 onZoom({ src: imagePreview, title: form.descripcion || 'Foto del producto' })
               }
-              className={`relative w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 ${
+              className={`relative w-28 h-28 rounded-xl bg-white border border-stone-200 overflow-hidden flex items-center justify-center shrink-0 ${
                 imagePreview ? 'cursor-zoom-in' : ''
               }`}
             >
@@ -350,18 +359,18 @@ export default function ProductModal({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="text-center text-slate-400">
-                  <span className="text-3xl block">{catMeta.emoji}</span>
-                  <span className="text-[10px]">Sin foto</span>
+                <div className="text-center text-stone-400">
+                  <Package className="w-7 h-7 mx-auto mb-1 text-stone-300" />
+                  <span className="text-[10px] font-medium">Sin foto</span>
                 </div>
               )}
             </div>
 
             <div className="flex-1 text-center sm:text-left">
-              <div className="text-sm font-semibold text-slate-800">
+              <div className="text-sm font-semibold text-stone-800">
                 Foto del producto
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-stone-500 mt-0.5">
                 Puedes tomar una foto directo con la cámara del celular o subirla desde tu galería. Se comprime automáticamente.
               </p>
               <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2.5">
@@ -384,7 +393,7 @@ export default function ProductModal({
                   className="sr-only"
                 />
                 <label
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 rounded-lg transition ${
                     compressing || saving ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
                   }`}
                 >
@@ -411,8 +420,9 @@ export default function ProductModal({
                 )}
               </div>
               {imageFile && (
-                <p className="text-[11px] font-semibold text-emerald-700 mt-1.5">
-                  ✓ Foto lista — presiona "Guardar" abajo para subirla.
+                <p className="text-[11px] font-semibold text-mgt-700 mt-1.5 inline-flex items-center gap-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>Foto lista — presiona "Guardar" abajo para subirla.</span>
                 </p>
               )}
             </div>
@@ -421,24 +431,24 @@ export default function ProductModal({
           {/* Datos principales */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Categoría *
               </label>
               <select
                 value={form.categoria}
                 onChange={(e) => updateField('categoria', e.target.value)}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 bg-white focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               >
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.emoji} {c.label}
+                    {c.label}
                   </option>
                 ))}
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Código
               </label>
               <input
@@ -446,12 +456,12 @@ export default function ProductModal({
                 value={form.codigo}
                 onChange={(e) => updateField('codigo', e.target.value)}
                 placeholder="Ej. 7252, GKP-0008"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Descripción / Nombre del producto *
               </label>
               <input
@@ -460,12 +470,12 @@ export default function ProductModal({
                 value={form.descripcion}
                 onChange={(e) => updateField('descripcion', e.target.value)}
                 placeholder="Ej. Envase PET clear (Galón clear)"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 {catMeta.subLabel}
               </label>
               <input
@@ -473,12 +483,12 @@ export default function ProductModal({
                 value={form.subcategoria_tamano}
                 onChange={(e) => updateField('subcategoria_tamano', e.target.value)}
                 placeholder={isEnvase ? 'Ej. 16 Oz, cuello 38mm' : 'Ej. Aceite Cosmético'}
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Marca / Proveedor
               </label>
               <input
@@ -486,12 +496,12 @@ export default function ProductModal({
                 value={form.marca}
                 onChange={(e) => updateField('marca', e.target.value)}
                 placeholder="Ej. Molpas, Aica"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Ubicación
               </label>
               <input
@@ -500,7 +510,7 @@ export default function ProductModal({
                 value={form.ubicacion}
                 onChange={(e) => updateField('ubicacion', e.target.value)}
                 placeholder="Ej. Área Principal, 2do nivel, Almacén B"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
               <datalist id="mgt-locations-list">
                 {(config.locations || []).map((loc) => (
@@ -512,7 +522,7 @@ export default function ProductModal({
 
           {/* Estado con chips rápidos */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
               Estado de actualización
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -526,8 +536,8 @@ export default function ProductModal({
                     onClick={() => updateField('estado', s.id)}
                     className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition ${
                       active
-                        ? `${theme.badge} ring-2 ring-offset-1 ring-slate-400`
-                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                        ? `${theme.badge} ring-2 ring-offset-1 ring-stone-400`
+                        : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
                     }`}
                   >
                     <span className={`w-2 h-2 rounded-full ${theme.dot}`} />
@@ -539,14 +549,14 @@ export default function ProductModal({
           </div>
 
           {/* Stock y Precios */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-stone-50 p-4 rounded-xl border border-stone-200/80">
             {/* Bloque Presentación Mayor / Faldos */}
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              <div className="text-xs font-bold text-stone-700 uppercase tracking-wider">
                 {isEnvase ? 'Faldos / Empaque mayor' : 'Presentación Mayor'}
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-[11px] font-medium text-stone-600 mb-1">
                   Nombre presentación mayor
                 </label>
                 <input
@@ -555,7 +565,7 @@ export default function ProductModal({
                   value={form.presentacion_mayor}
                   onChange={(e) => updateField('presentacion_mayor', e.target.value)}
                   placeholder="Faldo / Galón / Saco"
-                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                 />
                 <datalist id="mgt-mayor-units-list">
                   {(config.mayorUnits || []).map((u) => (
@@ -565,7 +575,7 @@ export default function ProductModal({
               </div>
               {isEnvase && (
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
                     Unidades por faldo
                   </label>
                   <input
@@ -574,13 +584,13 @@ export default function ProductModal({
                     value={form.unidades_por_mayor}
                     onChange={(e) => updateField('unidades_por_mayor', e.target.value)}
                     placeholder="Ej. 24"
-                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                 </div>
               )}
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
                     {isEnvase ? 'Cant. Faldos' : 'Cant. Mayor'}
                   </label>
                   <input
@@ -589,11 +599,11 @@ export default function ProductModal({
                     value={form.cant_mayor}
                     onChange={(e) => updateField('cant_mayor', e.target.value)}
                     placeholder="0"
-                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
                     Precio Mayor (RD$)
                   </label>
                   <input
@@ -602,7 +612,7 @@ export default function ProductModal({
                     value={form.precio_mayor}
                     onChange={(e) => updateField('precio_mayor', e.target.value)}
                     placeholder="0.00"
-                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                 </div>
               </div>
@@ -610,11 +620,11 @@ export default function ProductModal({
 
             {/* Bloque Unitario / Mínima */}
             <div className="space-y-2.5">
-              <div className="text-xs font-bold text-slate-700 uppercase tracking-wider">
+              <div className="text-xs font-bold text-stone-700 uppercase tracking-wider">
                 {isEnvase ? 'Unidades Sueltas / Total' : 'Unidad Mínima'}
               </div>
               <div>
-                <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                <label className="block text-[11px] font-medium text-stone-600 mb-1">
                   Unidad mínima
                 </label>
                 <input
@@ -623,7 +633,7 @@ export default function ProductModal({
                   value={form.unidad_minima}
                   onChange={(e) => updateField('unidad_minima', e.target.value)}
                   placeholder="Unidad / ml / Oz / gr"
-                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                  className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                 />
                 <datalist id="mgt-units-list">
                   {(config.units || []).map((u) => (
@@ -633,7 +643,7 @@ export default function ProductModal({
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
                     Cant. Unitaria
                   </label>
                   <input
@@ -642,11 +652,11 @@ export default function ProductModal({
                     value={form.cant_unitaria}
                     onChange={(e) => updateField('cant_unitaria', e.target.value)}
                     placeholder="0"
-                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                  <label className="block text-[11px] font-medium text-stone-600 mb-1">
                     Precio Unit. (RD$)
                   </label>
                   <input
@@ -655,12 +665,12 @@ export default function ProductModal({
                     value={form.precio_unitario}
                     onChange={(e) => updateField('precio_unitario', e.target.value)}
                     placeholder="0.00"
-                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-slate-200 bg-white outline-none focus:border-indigo-500"
+                    className="w-full px-2.5 py-1.5 text-sm rounded-lg border border-stone-200 bg-white outline-none focus:border-mgt-700"
                   />
                 </div>
               </div>
               {isEnvase && (
-                <p className="text-[11px] text-slate-400">
+                <p className="text-[11px] text-stone-400">
                   Se calcula automáticamente al poner Unid./Faldo × Cant. Faldos.
                 </p>
               )}
@@ -670,7 +680,7 @@ export default function ProductModal({
           {/* Stock mínimo y motivo de cambio */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">
+              <label className="block text-xs font-semibold text-stone-700 mb-1">
                 Stock mínimo de alerta (opcional)
               </label>
               <input
@@ -679,12 +689,12 @@ export default function ProductModal({
                 value={form.stock_minimo}
                 onChange={(e) => updateField('stock_minimo', e.target.value)}
                 placeholder="Ej. 3 (avisa cuando baje de 3)"
-                className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
               />
             </div>
             {!isNew && (
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                <label className="block text-xs font-semibold text-stone-700 mb-1">
                   Motivo del cambio (para historial)
                 </label>
                 <input
@@ -693,7 +703,7 @@ export default function ProductModal({
                   value={motivo}
                   onChange={(e) => setMotivo(e.target.value)}
                   placeholder="Ej. Conteo, Venta, Reposición..."
-                  className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+                  className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none"
                 />
                 <datalist id="mgt-motivos-list">
                   <option value="Conteo físico" />
@@ -708,7 +718,7 @@ export default function ProductModal({
 
           {/* Notas */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">
+            <label className="block text-xs font-semibold text-stone-700 mb-1">
               Notas / Observaciones
             </label>
             <textarea
@@ -716,14 +726,14 @@ export default function ProductModal({
               value={form.notas}
               onChange={(e) => updateField('notas', e.target.value)}
               placeholder="Anotaciones adicionales..."
-              className="w-full px-3 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none resize-none"
+              className="w-full px-3 py-2 text-sm rounded-xl border border-stone-200 focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none resize-none"
             />
           </div>
 
           {/* Historial reciente de este producto */}
           {!isNew && history.length > 0 && (
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
-              <div className="text-xs font-bold text-slate-700 flex items-center gap-1.5 mb-2">
+            <div className="bg-stone-50 rounded-xl p-3 border border-stone-200/80">
+              <div className="text-xs font-bold text-stone-700 flex items-center gap-1.5 mb-2">
                 <History className="w-3.5 h-3.5 text-emerald-700" />
                 Últimos movimientos
               </div>
@@ -731,13 +741,13 @@ export default function ProductModal({
                 {history.map((h) => (
                   <div
                     key={h.id}
-                    className="flex items-center justify-between text-[11px] text-slate-600"
+                    className="flex items-center justify-between text-[11px] text-stone-600"
                   >
                     <span>
                       {h.anterior ?? 0} → <strong>{h.nuevo ?? 0}</strong>
                       {h.motivo ? ` (${h.motivo})` : ''}
                     </span>
-                    <span className="text-slate-400">
+                    <span className="text-stone-400">
                       {new Date(h.created_at).toLocaleString('es-DO', {
                         dateStyle: 'short',
                         timeStyle: 'short',
@@ -751,17 +761,18 @@ export default function ProductModal({
         </form>
 
         {/* Pie del modal (con errores siempre visibles en móvil) */}
-        <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 space-y-2.5">
+        <div className="px-5 py-3.5 border-t border-stone-200 bg-stone-50 space-y-2.5">
           {error && (
-            <div className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 rounded-xl p-2.5">
-              ⚠️ {error}
+            <div className="text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5 flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
           <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Calculator className="w-4 h-4 text-emerald-600" />
             <div>
-              <div className="text-[10px] text-slate-500 uppercase font-semibold">
+              <div className="text-[10px] text-stone-500 uppercase font-semibold">
                 Valor Total Estimado
               </div>
               <div className="text-base font-mono tabular-nums font-bold text-mgt-700">
@@ -775,7 +786,7 @@ export default function ProductModal({
               <button
                 type="button"
                 onClick={() => onDuplicate(product)}
-                className="px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200/70 rounded-xl transition flex items-center gap-1"
+                className="px-2.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-200/70 rounded-xl transition flex items-center gap-1"
                 title="Crear copia de este producto"
               >
                 <Copy className="w-3.5 h-3.5" /> Duplicar
@@ -804,7 +815,7 @@ export default function ProductModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-200/70 rounded-xl transition"
+              className="px-3.5 py-2 text-xs font-semibold text-stone-600 hover:bg-stone-200/70 rounded-xl transition"
             >
               Cancelar
             </button>

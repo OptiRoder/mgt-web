@@ -78,6 +78,9 @@ export default function SummaryModal({
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Resumen e historial"
       onClick={onClose}
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4"
     >
@@ -98,6 +101,7 @@ export default function SummaryModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label="Cerrar"
             className="p-1.5 rounded-lg hover:bg-stone-200/70 text-stone-500 transition"
           >
             <X className="w-5 h-5" />
@@ -195,7 +199,7 @@ export default function SummaryModal({
               </div>
             </div>
           ) : loadingMovs ? (
-            <div className="py-16 flex justify-center text-slate-400">
+            <div className="py-16 flex justify-center text-stone-400">
               <Loader2 className="w-6 h-6 animate-spin text-emerald-700" />
             </div>
           ) : movError ? (
@@ -203,11 +207,11 @@ export default function SummaryModal({
               {movError}
             </div>
           ) : movs.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-400">
+            <div className="py-12 text-center text-sm text-stone-400">
               Aún no hay movimientos registrados. Cuando ajustes stock con + / - o desde editar, aparecerán aquí automáticamente.
             </div>
           ) : (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-stone-100">
               {movs.map((m) => {
                 const diff = Number(m.diferencia || 0);
                 const isUp = diff >= 0;
@@ -217,15 +221,15 @@ export default function SummaryModal({
                     className="py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
                   >
                     <div className="min-w-0">
-                      <div className="font-semibold text-slate-900 truncate">
+                      <div className="font-semibold text-stone-900 truncate">
                         {m.producto_nombre}
                       </div>
-                      <div className="text-[11px] text-slate-500">
+                      <div className="text-[11px] text-stone-500">
                         {m.campo === 'cant_mayor' ? 'Presentación mayor' : 'Cant. unitaria'}:{' '}
                         {m.anterior ?? 0} → <strong>{m.nuevo ?? 0}</strong>
                         {m.motivo ? ` · ${m.motivo}` : ''}
                       </div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px] text-stone-400">
                         {new Date(m.created_at).toLocaleString('es-DO', {
                           dateStyle: 'short',
                           timeStyle: 'short',

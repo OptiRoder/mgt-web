@@ -14,8 +14,11 @@ export default function ImageLightbox({ src, title, subtitle, onClose }) {
 
   return (
     <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={title || 'Vista ampliada de imagen'}
       onClick={onClose}
-      className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-stone-950/90 backdrop-blur-sm flex flex-col items-center justify-center p-4"
     >
       <button
         type="button"
@@ -38,7 +41,7 @@ export default function ImageLightbox({ src, title, subtitle, onClose }) {
         {(title || subtitle) && (
           <div className="mt-3 text-center text-white">
             <div className="text-sm sm:text-base font-semibold">{title}</div>
-            {subtitle && <div className="text-xs text-slate-300 mt-0.5">{subtitle}</div>}
+            {subtitle && <div className="text-xs text-stone-300 mt-0.5">{subtitle}</div>}
           </div>
         )}
       </div>
