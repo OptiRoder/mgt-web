@@ -28,6 +28,8 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [initialConfigSnap] = useState(() => JSON.stringify(config));
+  const configChangedRemotely = JSON.stringify(config) !== initialConfigSnap;
 
   useEffect(() => {
     function onKey(e) {
@@ -199,6 +201,24 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
 
         {/* Contenido */}
         <div className="overflow-y-auto p-5 space-y-4 flex-1">
+          {configChangedRemotely && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2">
+              <span>Otro dispositivo modificó la configuración mientras esta ventana estaba abierta.</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCategories(config.categories);
+                  setStatuses(config.statuses);
+                  setLocations(config.locations);
+                  setUnits(config.units);
+                  setMayorUnits(config.mayorUnits);
+                }}
+                className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-200 font-semibold text-amber-950 transition"
+              >
+                Recargar
+              </button>
+            </div>
+          )}
           {tab === 'categories' && (
             <>
               <form

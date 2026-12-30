@@ -31,9 +31,11 @@ function parseNullableNum(v) {
 
 export default function ProductModal({
   product,
+  liveProduct,
   imageUrl,
   config,
   onClose,
+  onReloadLive,
   onSave,
   onDelete,
   onDuplicate,
@@ -115,6 +117,11 @@ export default function ProductModal({
 
   const catMeta = getCategoryMeta(form.categoria, categories);
   const isEnvase = form.categoria === 'Envases';
+  const wasDeletedRemotely = !isNew && liveProduct === null;
+  const wasUpdatedRemotely =
+    !isNew &&
+    Boolean(liveProduct?.updated_at) &&
+    liveProduct.updated_at !== product.updated_at;
 
   function updateField(key, value) {
     setForm((prev) => {
@@ -295,6 +302,27 @@ export default function ProductModal({
 
         {/* Formulario con scroll */}
         <form onSubmit={handleSubmit} className="overflow-y-auto p-5 space-y-5 flex-1">
+          {wasDeletedRemotely && (
+            <div className="bg-red-50 border border-red-200 text-red-800 rounded-xl px-3.5 py-2.5 text-xs font-medium">
+              Otro dispositivo eliminó este producto mientras lo tenías abierto.
+            </div>
+          )}
+          {wasUpdatedRemotely && !wasDeletedRemotely && (
+            <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-3.5 py-2.5 text-xs flex items-center justify-between gap-2">
+              <span>
+                Otro dispositivo actualizó este producto. Solo se guardarán los campos que tú edites.
+              </span>
+              {onReloadLive && (
+                <button
+                  type="button"
+                  onClick={() => onReloadLive(liveProduct)}
+                  className="shrink-0 px-2.5 py-1 rounded-lg bg-amber-200/70 hover:bg-amber-200 font-semibold text-amber-950 transition"
+                >
+                  Recargar
+                </button>
+              )}
+            </div>
+          )}
           {/* Foto del producto */}
           <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80">
             <div

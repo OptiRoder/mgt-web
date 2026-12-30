@@ -180,7 +180,8 @@ export async function uploadProductImage(productId, fileOrBlob) {
   }
 
   const folder = generateFolderId(productId);
-  const path = `${folder}/${Date.now()}.${ext}`;
+  const rand = Math.random().toString(36).slice(2, 7);
+  const path = `${folder}/${Date.now()}_${rand}.${ext}`;
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
     .upload(path, uploadFile, {

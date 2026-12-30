@@ -103,11 +103,12 @@ export default function App() {
     }
   });
   const [toast, setToast] = useState(null);
-  const [realtimeLive, setRealtimeLive] = useState(false);
+  const [realtimeStatus, setRealtimeStatus] = useState('connecting'); // 'live' | 'connecting' | 'error'
 
   const pendingStepsRef = useRef({});
   const productsRef = useRef([]);
   const lastSignedAtRef = useRef(0);
+  const hiddenAtRef = useRef(0);
   const toastTimerRef = useRef(null);
 
   useEffect(() => {
@@ -144,32 +145,37 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  const fetchProducts = useCallback(async () => {
-    setLoading(true);
-    try {
-      const { data, error } = await supabase
-        .from('productos')
-        .select('*')
-        .order('orden', { ascending: true, nullsFirst: false })
-        .order('descripcion', { ascending: true });
-      if (error) throw error;
-      const list = data || [];
-      setProducts(list);
+  const fetchProducts = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('productos')
+          .select('*')
+          .order('orden', { ascending: true, nullsFirst: false })
+          .order('descripcion', { ascending: true });
+        if (error) throw error;
+        const list = data || [];
+        setProducts(list);
 
-      const paths = list.map((p) => p.imagen_url).filter(Boolean);
-      if (paths.length > 0) {
-        const signed = await getSignedImageUrls(paths);
-        setImageUrls(signed);
-        lastSignedAtRef.current = Date.now();
-      } else {
-        setImageUrls({});
+        const paths = list.map((p) => p.imagen_url).filter(Boolean);
+        if (paths.length > 0) {
+          const signed = await getSignedImageUrls(paths);
+          setImageUrls(signed);
+          lastSignedAtRef.current = Date.now();
+        } else {
+          setImageUrls({});
+        }
+      } catch (err) {
+        if (!silent) {
+          showToast(err?.message || 'Error al cargar el inventario', 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (err) {
-      showToast(err?.message || 'Error al cargar el inventario', 'error');
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
+    },
+    [showToast]
+  );
 
   const fetchConfig = useCallback(async () => {
     try {
@@ -216,7 +222,7 @@ export default function App() {
     if (!session) {
       setProducts([]);
       setImageUrls({});
-      setRealtimeLive(false);
+      setRealtimeStatus('connecting');
       return;
     }
 
@@ -243,13 +249,31 @@ export default function App() {
     };
 
     const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        hiddenAtRef.current = Date.now();
+        return;
+      }
       if (document.visibilityState === 'visible') {
-        refreshSignedUrlsIfStale();
+        const awayMs = hiddenAtRef.current ? Date.now() - hiddenAtRef.current : 0;
+        hiddenAtRef.current = 0;
+        // Si el celular estuvo dormido o en otra app >30s, resincroniza en silencio
+        if (awayMs > 30 * 1000) {
+          fetchProducts({ silent: true });
+          fetchConfig();
+        } else {
+          refreshSignedUrlsIfStale();
+        }
       }
     };
+    const handleOnline = () => {
+      fetchProducts({ silent: true });
+      fetchConfig();
+    };
     document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('online', handleOnline);
     const refreshInterval = setInterval(refreshSignedUrlsIfStale, 15 * 60 * 1000);
 
+    let hadError = false;
     const channel = supabase
       .channel('productos-realtime')
       .on(
@@ -267,8 +291,30 @@ export default function App() {
             }
           } else if (payload.eventType === 'UPDATE') {
             const row = payload.new;
+            // Si este dispositivo tiene un ajuste rápido (+/-) pendiente para este producto,
+            // conservamos el delta local encima del valor remoto para no parpadear hacia atrás.
+            let mergedRow = row;
+            for (const f of ['cant_mayor', 'cant_unitaria']) {
+              const pending = pendingStepsRef.current[`${row.id}:${f}`];
+              if (pending) {
+                const delta = pending.deltaTotal;
+                const nextVal = Math.max(0, toNumber(row[f]) + delta);
+                mergedRow = { ...mergedRow, [f]: nextVal };
+                if (
+                  mergedRow.categoria === 'Envases' &&
+                  f === 'cant_mayor' &&
+                  mergedRow.unidades_por_mayor
+                ) {
+                  mergedRow.cant_unitaria =
+                    nextVal * toNumber(mergedRow.unidades_por_mayor);
+                }
+                pending.product = row;
+                pending.baseUpdatedAt = row.updated_at;
+                pending.currentVal = nextVal;
+              }
+            }
             setProducts((prev) =>
-              prev.map((p) => (p.id === row.id ? row : p))
+              prev.map((p) => (p.id === row.id ? mergedRow : p))
             );
             if (isStoragePath(row.imagen_url)) {
               const signed = await getSignedImageUrls([row.imagen_url]);
@@ -294,12 +340,24 @@ export default function App() {
         }
       )
       .subscribe((status) => {
-        setRealtimeLive(status === 'SUBSCRIBED');
+        if (status === 'SUBSCRIBED') {
+          setRealtimeStatus('live');
+          if (hadError) {
+            hadError = false;
+            fetchProducts({ silent: true });
+          }
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+          hadError = true;
+          setRealtimeStatus('error');
+        } else {
+          setRealtimeStatus('connecting');
+        }
       });
 
     return () => {
-      setRealtimeLive(false);
+      setRealtimeStatus('connecting');
       document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('online', handleOnline);
       clearInterval(refreshInterval);
       supabase.removeChannel(channel);
     };
@@ -451,10 +509,13 @@ export default function App() {
     const key = `${product.id}:${field}`;
     const existing = pendingStepsRef.current[key];
     const baseCurrent = existing ? existing.currentVal : toNumber(product[field]);
-    const initialVal = existing ? existing.initialVal : baseCurrent;
     const nextVal = Math.max(0, baseCurrent + delta);
+    const appliedDelta = nextVal - baseCurrent;
 
-    if (nextVal === baseCurrent) return;
+    if (appliedDelta === 0) return;
+
+    const deltaTotal = (existing ? existing.deltaTotal : 0) + appliedDelta;
+    const baseUpdatedAt = existing ? existing.baseUpdatedAt : product.updated_at;
 
     const updates = {
       [field]: nextVal,
@@ -480,47 +541,95 @@ export default function App() {
     const timer = setTimeout(async () => {
       const entry = pendingStepsRef.current[key];
       delete pendingStepsRef.current[key];
-      if (!entry) return;
+      if (!entry || entry.deltaTotal === 0) return;
 
-      const finalUpdates = {
-        [field]: entry.currentVal,
-        estado: 'Actualizado hoy',
-        updated_at: new Date().toISOString(),
-      };
-      if (
-        entry.product.categoria === 'Envases' &&
-        field === 'cant_mayor' &&
-        entry.product.unidades_por_mayor
-      ) {
-        finalUpdates.cant_unitaria =
-          entry.currentVal * toNumber(entry.product.unidades_por_mayor);
+      // Control de concurrencia optimista (CAS): si otra persona modificó este producto
+      // al mismo tiempo, relee el valor real del servidor y aplica nuestro delta encima
+      // para nunca perder sumas/restas concurrentes.
+      let attemptProduct = entry.product;
+      let expectedUpdatedAt = entry.baseUpdatedAt;
+      let saved = null;
+      let lastError = null;
+      let serverBefore = toNumber(attemptProduct[field]);
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        serverBefore = toNumber(attemptProduct[field]);
+        const targetVal = Math.max(0, serverBefore + entry.deltaTotal);
+        const finalUpdates = {
+          [field]: targetVal,
+          estado: 'Actualizado hoy',
+          updated_at: new Date().toISOString(),
+        };
+        if (
+          attemptProduct.categoria === 'Envases' &&
+          field === 'cant_mayor' &&
+          attemptProduct.unidades_por_mayor
+        ) {
+          finalUpdates.cant_unitaria =
+            targetVal * toNumber(attemptProduct.unidades_por_mayor);
+        }
+
+        let query = supabase
+          .from('productos')
+          .update(finalUpdates)
+          .eq('id', attemptProduct.id);
+        if (expectedUpdatedAt) {
+          query = query.eq('updated_at', expectedUpdatedAt);
+        }
+        const { data, error } = await query.select();
+
+        if (error) {
+          lastError = error;
+          break;
+        }
+        if (data && data.length > 0) {
+          saved = data[0];
+          break;
+        }
+
+        // 0 filas actualizadas => otro usuario cambió este producto; releer y reintentar
+        const { data: fresh, error: fetchErr } = await supabase
+          .from('productos')
+          .select('*')
+          .eq('id', attemptProduct.id)
+          .maybeSingle();
+        if (fetchErr || !fresh) {
+          lastError = fetchErr || new Error('El producto fue eliminado por otro usuario');
+          break;
+        }
+        attemptProduct = fresh;
+        expectedUpdatedAt = fresh.updated_at;
       }
 
-      const { error } = await supabase
-        .from('productos')
-        .update(finalUpdates)
-        .eq('id', entry.product.id);
-
-      if (error) {
-        showToast('No se pudo actualizar la cantidad', 'error');
-        fetchProducts();
-      } else if (entry.currentVal !== entry.initialVal) {
-        const diff = entry.currentVal - entry.initialVal;
-        logMovement(
-          entry.product.id,
-          entry.product.descripcion,
-          field,
-          entry.initialVal,
-          entry.currentVal,
-          diff > 0 ? 'Ajuste rápido (+)' : 'Ajuste rápido (-)'
+      if (!saved || lastError) {
+        showToast(
+          lastError?.message || 'Conflicto al actualizar cantidad. Recargando...',
+          'error'
         );
+        fetchProducts({ silent: true });
+      } else {
+        setProducts((prev) =>
+          prev.map((p) => (p.id === saved.id ? saved : p))
+        );
+        const serverAfter = toNumber(saved[field]);
+        if (serverAfter !== serverBefore) {
+          logMovement(
+            saved.id,
+            saved.descripcion,
+            field,
+            serverBefore,
+            serverAfter,
+            entry.deltaTotal > 0 ? 'Ajuste rápido (+)' : 'Ajuste rápido (-)'
+          );
+        }
       }
     }, 400);
 
     pendingStepsRef.current[key] = {
       timer,
-      initialVal,
+      deltaTotal,
       currentVal: nextVal,
+      baseUpdatedAt,
       product,
     };
   }
@@ -537,11 +646,37 @@ export default function App() {
       uploadedPath = await uploadProductImage(original?.id || null, imageFile);
     }
 
-    const dbPayload = { ...payload };
+    // Al editar un producto existente, enviamos SOLO los campos modificados (PATCH parcial)
+    // para que si otra persona cambió el stock o precio mientras subíamos una foto,
+    // no sobrescribamos sus cambios.
+    const sameFieldVal = (a, b) => {
+      const normA = a === '' || a === undefined ? null : a;
+      const normB = b === '' || b === undefined ? null : b;
+      if (normA === normB) return true;
+      if (normA !== null && normB !== null && Number.isFinite(Number(normA)) && Number.isFinite(Number(normB))) {
+        return Number(normA) === Number(normB);
+      }
+      return false;
+    };
+
+    const dbPayload = original?.id ? {} : { ...payload };
+    if (original?.id) {
+      for (const [k, v] of Object.entries(payload)) {
+        if (!sameFieldVal(original[k], v)) {
+          dbPayload[k] = v;
+        }
+      }
+    }
     if (uploadedPath) {
       dbPayload.imagen_url = uploadedPath;
     } else if (removeImage && original?.imagen_url) {
       dbPayload.imagen_url = null;
+    }
+
+    // Si en edición no cambió nada en absoluto, cerrar sin petición innecesaria
+    if (original?.id && Object.keys(dbPayload).length === 0) {
+      showToast('Sin cambios que guardar');
+      return;
     }
 
     const runMutation = async (dataPayload) => {
@@ -574,31 +709,41 @@ export default function App() {
       if (uploadedPath) {
         deleteProductImage(uploadedPath);
       }
-      showToast(error.message || 'Error al guardar el producto', 'error');
-      throw error;
+      const friendlyErr =
+        error.code === 'PGRST116'
+          ? new Error('Este producto fue eliminado por otro usuario.')
+          : error;
+      showToast(friendlyErr.message || 'Error al guardar el producto', 'error');
+      throw friendlyErr;
     }
 
     const savedRow = data;
 
     if (original?.id) {
-      // Registrar cambios de stock en historial (ambos campos si cambiaron)
-      if (toNumber(original.cant_mayor) !== toNumber(payload.cant_mayor)) {
+      // Registrar cambios de stock en historial solo si este usuario modificó el campo
+      if (
+        Object.prototype.hasOwnProperty.call(dbPayload, 'cant_mayor') &&
+        toNumber(original.cant_mayor) !== toNumber(dbPayload.cant_mayor)
+      ) {
         logMovement(
           original.id,
-          payload.descripcion,
+          savedRow.descripcion,
           'cant_mayor',
           original.cant_mayor,
-          payload.cant_mayor,
+          dbPayload.cant_mayor,
           motivo || 'Edición manual'
         );
       }
-      if (toNumber(original.cant_unitaria) !== toNumber(payload.cant_unitaria)) {
+      if (
+        Object.prototype.hasOwnProperty.call(dbPayload, 'cant_unitaria') &&
+        toNumber(original.cant_unitaria) !== toNumber(dbPayload.cant_unitaria)
+      ) {
         logMovement(
           original.id,
-          payload.descripcion,
+          savedRow.descripcion,
           'cant_unitaria',
           original.cant_unitaria,
-          payload.cant_unitaria,
+          dbPayload.cant_unitaria,
           motivo || 'Edición manual'
         );
       }
@@ -637,7 +782,9 @@ export default function App() {
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    // scope: 'local' cierra sesión SOLO en este dispositivo sin sacar a los demás usuarios
+    // que comparten la misma cuenta en otros celulares o PCs.
+    await supabase.auth.signOut({ scope: 'local' });
   }
 
   async function handleExportExcel(includeImages) {
@@ -704,7 +851,7 @@ export default function App() {
             <div className="truncate">
               <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate flex items-center gap-2">
                 <span>MGT Inventario</span>
-                {realtimeLive && (
+                {realtimeStatus === 'live' ? (
                   <span
                     className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
                     title="Sincronización automática en tiempo real activa"
@@ -712,7 +859,15 @@ export default function App() {
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                     En vivo
                   </span>
-                )}
+                ) : realtimeStatus === 'error' ? (
+                  <span
+                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
+                    title="Reconectando sincronización en tiempo real"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    Reconectando
+                  </span>
+                ) : null}
               </h1>
               <p className="text-[11px] text-slate-500 hidden sm:block">
                 Distribuidora de productos y envase · RD$
@@ -1260,11 +1415,21 @@ export default function App() {
       {/* Modal de creación / edición */}
       {modalProduct && (
         <ProductModal
-          key={modalProduct.id || `new-${modalProduct._draftKey || 'draft'}`}
+          key={
+            modalProduct.id
+              ? `${modalProduct.id}-${modalProduct.updated_at || ''}`
+              : `new-${modalProduct._draftKey || 'draft'}`
+          }
           product={modalProduct}
+          liveProduct={
+            modalProduct.id
+              ? products.find((p) => p.id === modalProduct.id) || null
+              : null
+          }
           imageUrl={resolveImg(modalProduct)}
           config={config}
           onClose={() => setModalProduct(null)}
+          onReloadLive={(fresh) => setModalProduct({ ...fresh })}
           onSave={handleSaveProduct}
           onDelete={handleDeleteProduct}
           onDuplicate={handleDuplicateProduct}
