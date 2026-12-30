@@ -4,8 +4,13 @@
 
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900;
+    @apply bg-[#F7F7F5] text-stone-900;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .no-scrollbar::-webkit-scrollbar {

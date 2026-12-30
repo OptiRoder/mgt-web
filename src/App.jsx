@@ -827,8 +827,8 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-7 h-7 animate-spin text-emerald-700" />
+      <div className="min-h-screen flex items-center justify-center bg-[#F7F7F5]">
+        <Loader2 className="w-6 h-6 animate-spin text-mgt-700" />
       </div>
     );
   }
@@ -838,49 +838,48 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12">
+    <div className="min-h-screen bg-[#F7F7F5] pb-14">
       {/* Header fijo */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200/90">
+        <div className="max-w-7xl mx-auto px-3.5 sm:px-6 h-14 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <img
               src="./icon-192.png"
               alt="MGT"
-              className="w-9 h-9 rounded-xl object-contain bg-white border border-slate-200 p-0.5 shrink-0 shadow-sm"
+              className="w-8 h-8 rounded-lg object-contain bg-white border border-stone-200 p-0.5 shrink-0"
             />
             <div className="truncate">
-              <h1 className="text-base sm:text-lg font-bold text-slate-900 leading-tight truncate flex items-center gap-2">
-                <span>MGT Inventario</span>
+              <div className="flex items-center gap-2">
+                <h1 className="text-sm sm:text-base font-bold text-stone-900 tracking-tight truncate">
+                  MGT Inventario
+                </h1>
                 {realtimeStatus === 'live' ? (
                   <span
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    className="inline-flex items-center gap-1.5 text-[10px] font-mono font-medium text-stone-500"
                     title="Sincronización automática en tiempo real activa"
                   >
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    En vivo
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                    <span className="hidden sm:inline">En vivo</span>
                   </span>
                 ) : realtimeStatus === 'error' ? (
                   <span
-                    className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200"
+                    className="inline-flex items-center gap-1.5 text-[10px] font-mono font-medium text-amber-700"
                     title="Reconectando sincronización en tiempo real"
                   >
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                    Reconectando
+                    <span className="hidden sm:inline">Reconectando</span>
                   </span>
                 ) : null}
-              </h1>
-              <p className="text-[11px] text-slate-500 hidden sm:block">
-                Distribuidora de productos y envase · RD$
-              </p>
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={fetchProducts}
+              onClick={() => fetchProducts()}
               disabled={loading}
-              className="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition"
+              className="p-2 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-600 transition"
               title="Recargar datos"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
@@ -889,20 +888,20 @@ export default function App() {
             <button
               type="button"
               onClick={() => setSummaryOpen(true)}
-              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-medium transition flex items-center gap-1.5"
               title="Resumen por categoría e historial de movimientos"
             >
-              <BarChart3 className="w-4 h-4" />
+              <BarChart3 className="w-4 h-4 text-stone-500" />
               <span className="hidden lg:inline">Resumen</span>
             </button>
 
             <button
               type="button"
               onClick={() => setSettingsOpen(true)}
-              className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+              className="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 text-stone-700 text-xs font-medium transition flex items-center gap-1.5"
               title="Configurar categorías, estados, ubicaciones y unidades"
             >
-              <Settings className="w-4 h-4" />
+              <Settings className="w-4 h-4 text-stone-500" />
               <span className="hidden md:inline">Configurar</span>
             </button>
 
@@ -911,13 +910,13 @@ export default function App() {
                 type="button"
                 disabled={exportingExcel}
                 onClick={() => setExportMenuOpen((v) => !v)}
-                className="p-2 sm:px-3 sm:py-2 rounded-xl border border-slate-200 hover:bg-slate-100 disabled:opacity-60 text-slate-700 text-xs font-semibold transition flex items-center gap-1.5"
+                className="p-2 sm:px-3 sm:py-1.5 rounded-lg border border-stone-200 hover:bg-stone-100 disabled:opacity-60 text-stone-700 text-xs font-medium transition flex items-center gap-1.5"
                 title="Exportar inventario a Excel o CSV"
               >
                 {exportingExcel ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-emerald-700" />
+                  <Loader2 className="w-4 h-4 animate-spin text-mgt-700" />
                 ) : (
-                  <Download className="w-4 h-4" />
+                  <Download className="w-4 h-4 text-stone-500" />
                 )}
                 <span className="hidden md:inline">
                   {exportingExcel
@@ -926,7 +925,7 @@ export default function App() {
                       : 'Generando...'
                     : 'Exportar'}
                 </span>
-                {!exportingExcel && <ChevronDown className="w-3.5 h-3.5 hidden md:inline" />}
+                {!exportingExcel && <ChevronDown className="w-3.5 h-3.5 text-stone-400 hidden md:inline" />}
               </button>
 
               {exportMenuOpen && (
@@ -935,18 +934,18 @@ export default function App() {
                     className="fixed inset-0 z-40"
                     onClick={() => setExportMenuOpen(false)}
                   />
-                  <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-xl border border-slate-200 py-1.5 z-50 text-xs">
+                  <div className="absolute right-0 mt-1.5 w-60 bg-white rounded-xl shadow-lg border border-stone-200 py-1.5 z-50 text-xs">
                     <button
                       type="button"
                       onClick={() => handleExportExcel(true)}
-                      className="w-full px-3.5 py-2.5 text-left hover:bg-emerald-50 flex items-start gap-2.5 transition"
+                      className="w-full px-3.5 py-2.5 text-left hover:bg-stone-50 flex items-start gap-2.5 transition"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+                      <FileSpreadsheet className="w-4 h-4 text-mgt-700 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-stone-900">
                           Excel (.xlsx) con fotos
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-stone-500">
                           Formato MGT, fórmulas e imágenes
                         </div>
                       </div>
@@ -954,28 +953,28 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleExportExcel(false)}
-                      className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5 transition"
+                      className="w-full px-3.5 py-2.5 text-left hover:bg-stone-50 flex items-start gap-2.5 transition"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                      <FileSpreadsheet className="w-4 h-4 text-stone-500 shrink-0 mt-0.5" />
                       <div>
-                        <div className="font-semibold text-slate-900">
+                        <div className="font-semibold text-stone-900">
                           Excel (.xlsx) sin fotos
                         </div>
-                        <div className="text-[11px] text-slate-500">
+                        <div className="text-[11px] text-stone-500">
                           Formato MGT ligero y rápido
                         </div>
                       </div>
                     </button>
-                    <div className="my-1 border-t border-slate-100" />
+                    <div className="my-1 border-t border-stone-100" />
                     <button
                       type="button"
                       onClick={() => {
                         setExportMenuOpen(false);
                         exportProductsToCSV(filteredProducts);
                       }}
-                      className="w-full px-3.5 py-2 text-left hover:bg-slate-50 flex items-center gap-2.5 transition text-slate-700"
+                      className="w-full px-3.5 py-2 text-left hover:bg-stone-50 flex items-center gap-2.5 transition text-stone-700"
                     >
-                      <FileText className="w-4 h-4 text-slate-400 shrink-0" />
+                      <FileText className="w-4 h-4 text-stone-400 shrink-0" />
                       <span className="font-medium">CSV (datos planos)</span>
                     </button>
                   </div>
@@ -991,7 +990,7 @@ export default function App() {
                   _draftKey: Date.now(),
                 })
               }
-              className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5"
+              className="px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-mgt-700 hover:bg-mgt-800 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo</span>
@@ -1000,8 +999,8 @@ export default function App() {
             <button
               type="button"
               onClick={handleLogout}
-              className="p-2 rounded-xl border border-slate-200 hover:bg-red-50 hover:text-red-600 hover:border-red-200 text-slate-500 transition"
-              title="Cerrar sesión"
+              className="p-2 rounded-lg border border-stone-200 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-stone-500 transition"
+              title="Cerrar sesión en este dispositivo"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -1009,7 +1008,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-4 space-y-4">
+      <main className="max-w-7xl mx-auto px-3.5 sm:px-6 pt-5 space-y-4">
         {/* KPIs */}
         <StatsBar
           products={products}
@@ -1018,16 +1017,22 @@ export default function App() {
         />
 
         {/* Categorías scroll horizontal */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
           <button
             type="button"
             onClick={() => setSelectedCat('Todas')}
-            className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${selectedCat === 'Todas'
-              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
-              : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+            className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 ${selectedCat === 'Todas'
+              ? 'bg-stone-900 text-white border-stone-900'
+              : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300'
               }`}
           >
-            Todas ({categoryCounts.Todas || 0})
+            <span>Todas</span>
+            <span
+              className={`font-mono tabular-nums text-[11px] ${selectedCat === 'Todas' ? 'text-stone-300' : 'text-stone-400'
+                }`}
+            >
+              {categoryCounts.Todas || 0}
+            </span>
           </button>
           {config.categories.map((c) => {
             const active = selectedCat === c.id;
@@ -1036,15 +1041,14 @@ export default function App() {
                 key={c.id}
                 type="button"
                 onClick={() => setSelectedCat(c.id)}
-                className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${active
-                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
-                  : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                className={`shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 ${active
+                  ? 'bg-mgt-700 text-white border-mgt-700'
+                  : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300'
                   }`}
               >
-                <span>{c.emoji}</span>
                 <span>{c.label}</span>
                 <span
-                  className={`text-[11px] px-1.5 py-0.2 rounded-md ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
+                  className={`font-mono tabular-nums text-[11px] ${active ? 'text-mgt-100' : 'text-stone-400'
                     }`}
                 >
                   {categoryCounts[c.id] || 0}
@@ -1055,7 +1059,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-slate-300 text-slate-500 hover:text-emerald-700 hover:border-emerald-400 bg-white transition"
+            className="shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-medium border border-dashed border-stone-300 text-stone-500 hover:text-mgt-700 hover:border-mgt-700/50 bg-transparent transition"
             title="Agregar o editar categorías"
           >
             + Categoría
@@ -1063,35 +1067,35 @@ export default function App() {
         </div>
 
         {/* Barra de búsqueda y controles */}
-        <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm flex flex-col md:flex-row gap-2.5 items-stretch md:items-center">
+        <div className="bg-white rounded-xl p-2.5 border border-stone-200/90 flex flex-col md:flex-row gap-2 items-stretch md:items-center">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar por nombre, código, marca, categoría o tamaño..."
-              className="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none"
+              className="w-full pl-9 pr-8 py-2 text-sm rounded-lg border border-stone-200 bg-stone-50/50 focus:bg-white focus:border-mgt-700 focus:ring-2 focus:ring-mgt-700/15 outline-none transition"
             />
             {search && (
               <button
                 type="button"
                 onClick={() => setSearch('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600"
               >
                 <X className="w-4 h-4" />
               </button>
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
+              className="px-2.5 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 focus:border-mgt-700 outline-none flex-1 md:flex-none"
             >
               <option value="Todos">Estado: Todos</option>
-              <option value="__hoy__">Actualizados hoy (fecha actual)</option>
+              <option value="__hoy__">Actualizados hoy</option>
               <option value="__pendientes__">Pendientes / 2do nivel</option>
               {config.statuses.map((s) => (
                 <option key={s.id} value={s.id}>
@@ -1103,7 +1107,7 @@ export default function App() {
             <select
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
+              className="px-2.5 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 focus:border-mgt-700 outline-none flex-1 md:flex-none"
             >
               <option value="Todas">Ubicación: Todas</option>
               {availableLocations.map((loc) => (
@@ -1116,7 +1120,7 @@ export default function App() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
+              className="px-2.5 py-2 text-xs font-medium rounded-lg border border-stone-200 bg-white text-stone-700 focus:border-mgt-700 outline-none flex-1 md:flex-none"
             >
               <option value="original">Orden: Original</option>
               <option value="az">Orden: A → Z</option>
@@ -1128,36 +1132,42 @@ export default function App() {
             <button
               type="button"
               onClick={() => setOnlyLowStock((v) => !v)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${onlyLowStock
+              className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 ${onlyLowStock
                 ? 'bg-rose-50 border-rose-300 text-rose-700'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
                 }`}
               title="Mostrar solo artículos agotados o con stock bajo"
             >
               <AlertCircle className="w-3.5 h-3.5" />
-              <span>Stock bajo ({lowStockCount})</span>
+              <span>Stock bajo</span>
+              <span className="font-mono tabular-nums text-[11px] opacity-75">
+                {lowStockCount}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={() => setOnlyWithoutPhoto((v) => !v)}
-              className={`px-3 py-2 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${onlyWithoutPhoto
+              className={`px-2.5 py-2 rounded-lg text-xs font-medium border transition flex items-center gap-1.5 ${onlyWithoutPhoto
                 ? 'bg-amber-50 border-amber-300 text-amber-800'
-                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                : 'bg-white border-stone-200 text-stone-600 hover:bg-stone-50'
                 }`}
               title="Mostrar solo artículos que aún no tienen foto"
             >
               <CameraOff className="w-3.5 h-3.5" />
-              <span>Sin foto ({withoutPhotoCount})</span>
+              <span>Sin foto</span>
+              <span className="font-mono tabular-nums text-[11px] opacity-75">
+                {withoutPhotoCount}
+              </span>
             </button>
 
-            <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+            <div className="flex items-center bg-stone-100 p-0.5 rounded-lg border border-stone-200/80">
               <button
                 type="button"
                 onClick={() => setViewMode('cards')}
-                className={`p-1.5 rounded-lg transition ${viewMode === 'cards'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                className={`p-1.5 rounded-md transition ${viewMode === 'cards'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-500 hover:text-stone-700'
                   }`}
                 title="Vista tarjetas con fotos"
               >
@@ -1166,9 +1176,9 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setViewMode('table')}
-                className={`p-1.5 rounded-lg transition ${viewMode === 'table'
-                  ? 'bg-white text-emerald-700 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
+                className={`p-1.5 rounded-md transition ${viewMode === 'table'
+                  ? 'bg-white text-stone-900 shadow-sm'
+                  : 'text-stone-500 hover:text-stone-700'
                   }`}
                 title="Vista tabla compacta"
               >
@@ -1179,10 +1189,13 @@ export default function App() {
         </div>
 
         {/* Contador de resultados */}
-        <div className="flex items-center justify-between text-xs text-slate-500 px-1">
+        <div className="flex items-center justify-between text-xs text-stone-500 px-0.5">
           <span>
-            Mostrando <strong className="text-slate-800">{filteredProducts.length}</strong>{' '}
-            de {products.length} artículos
+            Mostrando{' '}
+            <strong className="font-mono tabular-nums text-stone-800">
+              {filteredProducts.length}
+            </strong>{' '}
+            de <span className="font-mono tabular-nums">{products.length}</span> artículos
           </span>
           {(search ||
             selectedCat !== 'Todas' ||
@@ -1202,7 +1215,7 @@ export default function App() {
                   setOnlyWithoutPhoto(false);
                   setOnlyLowStock(false);
                 }}
-                className="text-emerald-700 hover:underline font-medium"
+                className="text-mgt-700 hover:underline font-medium"
               >
                 Limpiar filtros
               </button>
@@ -1211,16 +1224,16 @@ export default function App() {
 
         {/* Contenido principal */}
         {loading && products.length === 0 ? (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400">
-            <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mb-2" />
+          <div className="py-20 flex flex-col items-center justify-center text-stone-400">
+            <Loader2 className="w-7 h-7 animate-spin text-mgt-700 mb-2" />
             <p className="text-sm">Cargando inventario...</p>
           </div>
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
-            <p className="text-slate-600 font-medium">
+          <div className="bg-white rounded-xl border border-stone-200 p-12 text-center">
+            <p className="text-stone-700 font-medium text-sm">
               No se encontraron productos con estos filtros.
             </p>
-            <p className="text-xs text-slate-400 mt-1">
+            <p className="text-xs text-stone-400 mt-1">
               Prueba cambiando la búsqueda o agrega un producto nuevo.
             </p>
           </div>
@@ -1241,21 +1254,21 @@ export default function App() {
             ))}
           </div>
         ) : (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
+          <div className="bg-white rounded-xl border border-stone-200/90 overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
-                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] uppercase text-slate-500 font-semibold">
-                  <th className="py-3 px-3">Producto</th>
+                <tr className="bg-stone-50 border-b border-stone-200 text-[10px] uppercase tracking-[0.06em] text-stone-500 font-semibold">
+                  <th className="py-3 px-3.5">Producto</th>
                   <th className="py-3 px-3">Categoría</th>
                   <th className="py-3 px-3">Estado</th>
                   <th className="py-3 px-3 text-right">Cant. Unit.</th>
                   <th className="py-3 px-3 text-right">Precio Unit.</th>
                   <th className="py-3 px-3 text-right">Cant. Mayor</th>
                   <th className="py-3 px-3 text-right">Valor Total</th>
-                  <th className="py-3 px-3 text-center">Acciones</th>
+                  <th className="py-3 px-3.5 text-center">Acciones</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-stone-100">
                 {filteredProducts.map((p) => {
                   const cat = getCategoryMeta(p.categoria, config.categories);
                   const st = getDynamicStatusMeta(p, config.statuses);
@@ -1277,9 +1290,9 @@ export default function App() {
                     <tr
                       key={p.id}
                       onClick={() => setModalProduct(p)}
-                      className="hover:bg-emerald-50/40 cursor-pointer transition"
+                      className="hover:bg-stone-50/80 cursor-pointer transition-colors"
                     >
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3.5">
                         <div className="flex items-center gap-2.5">
                           <div
                             onClick={(e) => {
@@ -1296,8 +1309,8 @@ export default function App() {
                                   .join(' · '),
                               });
                             }}
-                            className={`w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 ${
-                              realImg ? 'cursor-zoom-in ring-1 ring-slate-200' : ''
+                            className={`w-9 h-9 rounded-lg bg-stone-100 overflow-hidden flex items-center justify-center shrink-0 border border-stone-200/70 ${
+                              realImg ? 'cursor-zoom-in' : ''
                             }`}
                             title={realImg ? 'Ver foto ampliada' : undefined}
                           >
@@ -1309,15 +1322,15 @@ export default function App() {
                                 className="w-full h-full object-cover"
                               />
                             ) : (
-                              <span>{cat.emoji}</span>
+                              <span className="text-[10px] font-mono text-stone-400">IMG</span>
                             )}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-semibold text-slate-900 truncate max-w-[220px] flex items-center gap-1.5">
+                            <div className="font-semibold text-stone-900 truncate max-w-[230px] flex items-center gap-1.5">
                               <span className="truncate">{p.descripcion}</span>
                               {stockAlert.isAlert && (
                                 <span
-                                  className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700"
+                                  className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-semibold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700"
                                   title={stockAlert.label}
                                 >
                                   <AlertCircle className="w-3 h-3" />
@@ -1325,7 +1338,7 @@ export default function App() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
+                            <div className="text-[11px] text-stone-400 truncate max-w-[230px]">
                               {[p.codigo ? `#${p.codigo}` : null, p.subcategoria_tamano, p.marca]
                                 .filter(Boolean)
                                 .join(' · ')}
@@ -1333,31 +1346,31 @@ export default function App() {
                           </div>
                         </div>
                       </td>
-                      <td className="py-2.5 px-3 whitespace-nowrap text-slate-600">
-                        {cat.emoji} {cat.label}
+                      <td className="py-2.5 px-3 whitespace-nowrap text-xs text-stone-600">
+                        {cat.label}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         <span
-                          className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${st.badge}`}
+                          className={`inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border ${st.badge}`}
                         >
                           <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`} />
                           {st.label}
                         </span>
                       </td>
-                      <td className="py-2.5 px-3 text-right font-medium text-slate-800 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-stone-800 whitespace-nowrap">
                         {p.cant_unitaria ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right text-slate-600 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums text-stone-600 whitespace-nowrap">
                         {p.precio_unitario ? formatRD(p.precio_unitario) : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-medium text-slate-800 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-medium text-stone-800 whitespace-nowrap">
                         {p.cant_mayor ?? '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">
+                      <td className="py-2.5 px-3 text-right font-mono tabular-nums font-semibold text-mgt-700 whitespace-nowrap">
                         {formatRD(calcValorTotal(p))}
                       </td>
                       <td
-                        className="py-2.5 px-3 text-center"
+                        className="py-2.5 px-3.5 text-center"
                         onClick={(e) => e.stopPropagation()}
                       >
                         <div className="inline-flex items-center gap-1">
@@ -1365,29 +1378,29 @@ export default function App() {
                             <button
                               type="button"
                               onClick={() => handleMarkToday(p)}
-                              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                              className="p-1.5 rounded-md border border-stone-200 text-stone-500 hover:border-mgt-700/40 hover:bg-mgt-50 hover:text-mgt-700 transition"
                               title="Marcar como Actualizado hoy"
                             >
                               <Check className="w-3.5 h-3.5" />
                             </button>
                           )}
-                          <div className="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                          <div className="inline-flex items-center bg-stone-100 rounded-md p-0.5 border border-stone-200/80">
                             <button
                               type="button"
                               onClick={() => handleQuickStep(p, stepField, -1)}
                               disabled={currentStepVal <= 0}
-                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white disabled:opacity-40 text-slate-700 transition"
+                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white disabled:opacity-35 text-stone-700 transition"
                               aria-label="Restar 1"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="px-1 text-[11px] font-bold text-slate-800 min-w-[20px] text-center">
+                            <span className="px-1 font-mono tabular-nums text-[11px] font-semibold text-stone-900 min-w-[22px] text-center">
                               {currentStepVal}
                             </span>
                             <button
                               type="button"
                               onClick={() => handleQuickStep(p, stepField, 1)}
-                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white text-slate-700 transition"
+                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white text-stone-700 transition"
                               aria-label="Sumar 1"
                             >
                               <Plus className="w-3 h-3" />
@@ -1396,7 +1409,7 @@ export default function App() {
                           <button
                             type="button"
                             onClick={() => setModalProduct(p)}
-                            className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-100 transition"
+                            className="p-1.5 rounded-md border border-stone-200 text-stone-600 hover:bg-stone-100 transition"
                             title="Editar producto"
                           >
                             <Pencil className="w-3.5 h-3.5" />

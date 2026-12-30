@@ -273,10 +273,10 @@ export default function ProductModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
-      <div className="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4">
+      <div className="bg-white w-full sm:max-w-2xl max-h-[94vh] rounded-t-xl sm:rounded-xl border border-stone-200 shadow-2xl flex flex-col overflow-hidden">
         {/* Cabecera */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-slate-900">
               {isNew ? 'Nuevo Producto' : 'Editar Producto'}
@@ -764,7 +764,7 @@ export default function ProductModal({
               <div className="text-[10px] text-slate-500 uppercase font-semibold">
                 Valor Total Estimado
               </div>
-              <div className="text-base font-bold text-emerald-700">
+              <div className="text-base font-mono tabular-nums font-bold text-mgt-700">
                 {formatRD(previewTotal)}
               </div>
             </div>
@@ -812,7 +812,7 @@ export default function ProductModal({
               type="button"
               disabled={saving || compressing}
               onClick={handleSubmit}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-mgt-700 hover:bg-mgt-800 disabled:opacity-60 rounded-lg transition flex items-center gap-1.5"
             >
               {saving ? (
                 <>

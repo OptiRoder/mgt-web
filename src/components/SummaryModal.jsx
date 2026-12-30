@@ -79,40 +79,40 @@ export default function SummaryModal({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-stone-950/45 backdrop-blur-[2px] p-0 sm:p-4"
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="bg-white w-full sm:max-w-3xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+        className="bg-white w-full sm:max-w-3xl max-h-[92vh] rounded-t-xl sm:rounded-xl border border-stone-200 shadow-2xl flex flex-col overflow-hidden"
       >
         {/* Header */}
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div className="px-5 py-4 border-b border-stone-200 flex items-center justify-between bg-stone-50/70">
           <div>
-            <h2 className="text-base sm:text-lg font-bold text-slate-900">
+            <h2 className="text-base font-bold text-stone-900 tracking-tight">
               Resumen e Historial
             </h2>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-stone-500">
               Avance por categoría y bitácora de cambios de stock
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200/70 text-slate-500 transition"
+            className="p-1.5 rounded-lg hover:bg-stone-200/70 text-stone-500 transition"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tabs */}
-        <div className="px-5 pt-3 border-b border-slate-200 flex gap-3 bg-white">
+        <div className="px-5 pt-3 border-b border-stone-200 flex gap-4 bg-white">
           <button
             type="button"
             onClick={() => setTab('summary')}
-            className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2.5 px-1 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'summary'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-mgt-700 text-mgt-700'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <BarChart3 className="w-4 h-4" />
@@ -121,10 +121,10 @@ export default function SummaryModal({
           <button
             type="button"
             onClick={() => setTab('history')}
-            className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
+            className={`pb-2.5 px-1 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'history'
-                ? 'border-emerald-700 text-emerald-800'
-                : 'border-transparent text-slate-500 hover:text-slate-700'
+                ? 'border-mgt-700 text-mgt-700'
+                : 'border-transparent text-stone-500 hover:text-stone-700'
             }`}
           >
             <History className="w-4 h-4" />
@@ -136,16 +136,16 @@ export default function SummaryModal({
         <div className="overflow-y-auto p-5 flex-1">
           {tab === 'summary' ? (
             <div className="space-y-3">
-              <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between">
-                <span className="text-xs sm:text-sm font-semibold text-emerald-900">
+              <div className="bg-mgt-50 border border-mgt-100 rounded-xl p-3.5 flex items-center justify-between">
+                <span className="text-xs sm:text-sm font-medium text-mgt-900">
                   Valor total del inventario ({products.length} artículos)
                 </span>
-                <span className="text-base sm:text-lg font-bold text-emerald-800">
+                <span className="font-mono tabular-nums text-base sm:text-lg font-semibold text-mgt-700">
                   {formatRD(grandTotal)}
                 </span>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {rows.map((r) => (
                   <button
                     key={r.cat.id}
@@ -154,40 +154,39 @@ export default function SummaryModal({
                       onSelectCategory(r.cat.id);
                       onClose();
                     }}
-                    className="w-full text-left bg-white hover:bg-slate-50 rounded-xl p-3.5 border border-slate-200 transition"
+                    className="w-full text-left bg-white hover:bg-stone-50 rounded-xl p-3.5 border border-stone-200 transition"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 font-semibold text-slate-900 text-sm">
-                        <span>{r.cat.emoji}</span>
+                      <div className="flex items-center gap-2 font-semibold text-stone-900 text-sm">
                         <span>{r.cat.label}</span>
-                        <span className="text-xs font-normal text-slate-400">
-                          ({r.total})
+                        <span className="font-mono tabular-nums text-xs font-normal text-stone-400">
+                          {r.total}
                         </span>
                       </div>
-                      <div className="text-sm font-bold text-emerald-700">
+                      <div className="font-mono tabular-nums text-sm font-semibold text-mgt-700">
                         {formatRD(r.valor)}
                       </div>
                     </div>
 
-                    <div className="mt-2 w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                    <div className="mt-2 w-full bg-stone-100 rounded-full h-1.5 overflow-hidden">
                       <div
-                        className="bg-emerald-600 h-2 rounded-full transition-all"
+                        className="bg-mgt-700 h-1.5 rounded-full transition-all"
                         style={{ width: `${r.pct}%` }}
                       />
                     </div>
 
-                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
-                      <span className="text-emerald-700 font-medium">
-                        ✓ {r.actualizados} actualizados ({r.pct}%)
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-stone-500">
+                      <span className="text-mgt-700 font-medium font-mono tabular-nums">
+                        {r.actualizados} hoy ({r.pct}%)
                       </span>
                       {r.pendientes > 0 && (
-                        <span className="text-amber-700">
-                          • {r.pendientes} pendientes
+                        <span className="text-amber-700 font-mono tabular-nums">
+                          · {r.pendientes} pendientes
                         </span>
                       )}
                       {r.lowStock > 0 && (
-                        <span className="text-rose-600 font-semibold">
-                          • {r.lowStock} stock bajo/agotado
+                        <span className="text-rose-600 font-semibold font-mono tabular-nums">
+                          · {r.lowStock} stock bajo/agotado
                         </span>
                       )}
                     </div>

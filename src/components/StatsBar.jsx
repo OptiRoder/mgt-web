@@ -1,5 +1,4 @@
 import React from 'react';
-import { Package, DollarSign, CheckCircle2, MapPin, AlertTriangle } from 'lucide-react';
 import {
   calcValorTotal,
   formatRD,
@@ -14,32 +13,37 @@ export default function StatsBar({ products, onFilterStatus, activeStatus }) {
   const otraZona = products.filter((p) => p.estado === 'Posible en otra zona').length;
   const pendientes = products.filter((p) => isPendingStatus(p)).length;
 
+  const cellBase =
+    'relative text-left px-4 py-3.5 transition focus:outline-none focus-visible:bg-stone-50';
+
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5 sm:gap-3">
+    <div className="bg-white rounded-xl border border-stone-200/90 overflow-hidden grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y sm:divide-y-0 divide-stone-200/80 sm:divide-x">
       <button
         type="button"
         onClick={() => onFilterStatus('Todos')}
-        className={`text-left bg-white rounded-xl p-3.5 border transition shadow-sm ${
-          activeStatus === 'Todos'
-            ? 'border-emerald-500 ring-2 ring-emerald-500/15'
-            : 'border-slate-200/80 hover:border-slate-300'
+        className={`${cellBase} hover:bg-stone-50/80 ${
+          activeStatus === 'Todos' ? 'bg-stone-50/70' : ''
         }`}
       >
-        <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-          <span>Total Artículos</span>
-          <Package className="w-4 h-4 text-emerald-700" />
+        <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone-500">
+          Artículos
         </div>
-        <div className="text-xl sm:text-2xl font-bold text-slate-900 mt-1">
+        <div className="mt-1 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-stone-900 tracking-tight">
           {totalItems}
         </div>
+        {activeStatus === 'Todos' && (
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-mgt-700" />
+        )}
       </button>
 
-      <div className="bg-white rounded-xl p-3.5 border border-slate-200/80 shadow-sm col-span-1">
-        <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-          <span>Valor Estimado</span>
-          <DollarSign className="w-4 h-4 text-emerald-600" />
+      <div className={`${cellBase} border-l sm:border-l-0 border-stone-200/80`}>
+        <div className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone-500">
+          Valor estimado
         </div>
-        <div className="text-lg sm:text-xl font-bold text-slate-900 mt-1 truncate">
+        <div
+          className="mt-1 font-mono tabular-nums text-lg sm:text-xl font-semibold text-stone-900 tracking-tight truncate"
+          title={formatRD(valorTotal)}
+        >
           {formatRD(valorTotal)}
         </div>
       </div>
@@ -49,19 +53,20 @@ export default function StatsBar({ products, onFilterStatus, activeStatus }) {
         onClick={() =>
           onFilterStatus(activeStatus === '__hoy__' ? 'Todos' : '__hoy__')
         }
-        className={`text-left bg-white rounded-xl p-3.5 border transition shadow-sm ${
-          activeStatus === '__hoy__'
-            ? 'border-emerald-400 ring-2 ring-emerald-500/15'
-            : 'border-slate-200/80 hover:border-emerald-300'
+        className={`${cellBase} hover:bg-stone-50/80 ${
+          activeStatus === '__hoy__' ? 'bg-mgt-50/50' : ''
         }`}
       >
-        <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-          <span>Actualizados hoy</span>
-          <CheckCircle2 className="w-4 h-4 text-emerald-500" />
+        <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-stone-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+          <span>Hoy</span>
         </div>
-        <div className="text-xl sm:text-2xl font-bold text-emerald-700 mt-1">
+        <div className="mt-1 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-mgt-700 tracking-tight">
           {actualizadosHoy}
         </div>
+        {activeStatus === '__hoy__' && (
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-mgt-700" />
+        )}
       </button>
 
       <button
@@ -71,19 +76,20 @@ export default function StatsBar({ products, onFilterStatus, activeStatus }) {
             activeStatus === 'Posible en otra zona' ? 'Todos' : 'Posible en otra zona'
           )
         }
-        className={`text-left bg-white rounded-xl p-3.5 border transition shadow-sm ${
-          activeStatus === 'Posible en otra zona'
-            ? 'border-sky-400 ring-2 ring-sky-500/15'
-            : 'border-slate-200/80 hover:border-sky-300'
+        className={`${cellBase} border-l sm:border-l-0 border-stone-200/80 hover:bg-stone-50/80 ${
+          activeStatus === 'Posible en otra zona' ? 'bg-sky-50/50' : ''
         }`}
       >
-        <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-          <span>Revisar otra zona</span>
-          <MapPin className="w-4 h-4 text-sky-500" />
+        <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-stone-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
+          <span>Otra zona</span>
         </div>
-        <div className="text-xl sm:text-2xl font-bold text-sky-700 mt-1">
+        <div className="mt-1 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-sky-700 tracking-tight">
           {otraZona}
         </div>
+        {activeStatus === 'Posible en otra zona' && (
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-sky-600" />
+        )}
       </button>
 
       <button
@@ -91,19 +97,20 @@ export default function StatsBar({ products, onFilterStatus, activeStatus }) {
         onClick={() =>
           onFilterStatus(activeStatus === '__pendientes__' ? 'Todos' : '__pendientes__')
         }
-        className={`text-left bg-white rounded-xl p-3.5 border transition shadow-sm col-span-2 sm:col-span-1 ${
-          activeStatus === '__pendientes__'
-            ? 'border-amber-400 ring-2 ring-amber-500/15'
-            : 'border-slate-200/80 hover:border-amber-300'
+        className={`${cellBase} col-span-2 sm:col-span-1 hover:bg-stone-50/80 ${
+          activeStatus === '__pendientes__' ? 'bg-amber-50/50' : ''
         }`}
       >
-        <div className="flex items-center justify-between text-slate-500 text-xs font-medium">
-          <span>Pendientes / 2do niv.</span>
-          <AlertTriangle className="w-4 h-4 text-amber-500" />
+        <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-stone-500">
+          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+          <span>Pendientes</span>
         </div>
-        <div className="text-xl sm:text-2xl font-bold text-amber-700 mt-1">
+        <div className="mt-1 font-mono tabular-nums text-xl sm:text-2xl font-semibold text-amber-700 tracking-tight">
           {pendientes}
         </div>
+        {activeStatus === '__pendientes__' && (
+          <span className="absolute inset-x-0 bottom-0 h-0.5 bg-amber-600" />
+        )}
       </button>
     </div>
   );

@@ -4,7 +4,18 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        sans: ['"DM Sans"', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+      },
+      colors: {
+        mgt: {
+          50: '#EEF6F1',
+          100: '#D6EBDF',
+          600: '#146C43',
+          700: '#0F5132',
+          800: '#0B3D26',
+          900: '#07291A',
+        },
       },
     },
   },
