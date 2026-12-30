@@ -221,6 +221,23 @@ export function isUpdatedToday(p) {
   );
 }
 
+export const PENDING_STATUSES = [
+  'Pendiente detalle',
+  'Sin actualizar 2do nivel',
+];
+
+export function isPendingStatus(p) {
+  return PENDING_STATUSES.includes(p?.estado);
+}
+
+export function normalizeText(str) {
+  if (!str) return '';
+  return String(str)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
 /**
  * Devuelve la etiqueta visual del estado:
  * Si el estado es "Actualizado hoy" pero la última modificación fue otro día,

@@ -21,11 +21,18 @@ function loadExcelJS() {
       script.src = EXCELJS_CDN;
       script.async = true;
       script.onload = () => {
-        if (window.ExcelJS) resolve(window.ExcelJS);
-        else reject(new Error('No se pudo inicializar ExcelJS'));
+        if (window.ExcelJS) {
+          resolve(window.ExcelJS);
+        } else {
+          excelJsPromise = null;
+          reject(new Error('No se pudo inicializar ExcelJS'));
+        }
       };
-      script.onerror = () =>
+      script.onerror = () => {
+        excelJsPromise = null;
+        script.remove();
         reject(new Error('No se pudo cargar la librería de Excel. Revisa tu conexión.'));
+      };
       document.head.appendChild(script);
     });
   }
@@ -122,8 +129,6 @@ export async function exportProductsToExcel({
     views: [{ showGridLines: true }],
   });
 
-  // Definición de anchos de columna (A = FOTO si includeImages, B..M = datos)
-  const colOffset = includeImages ? 1 : 0; // 1 => B..N, 0 => A..L (mantenemos B..M con margen A si sin fotos)
   // Siempre usamos col A para FOTO (cuando includeImages) o margen limpio, y B..M para las 12 columnas del Sheet!
   ws.columns = [
     { key: 'foto', width: includeImages ? 11 : 3 }, // A
@@ -253,7 +258,7 @@ export async function exportProductsToExcel({
     const vals = [
       `${meta.emoji} ${meta.label}`,
       list.length,
-      list.filter((p) => p.estado === 'Actualizado hoy').length,
+      list.filter((p) => isUpdatedToday(p)).length,
       list.filter((p) => p.estado === 'Posible en otra zona').length,
       list.filter(
         (p) => p.estado === 'Pendiente detalle' || p.estado === 'Sin actualizar 2do nivel'

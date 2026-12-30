@@ -12,17 +12,27 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 /**
  * Comprime una imagen con bajo consumo de RAM (evita FileReader/base64 en fotos
- * grandes de cámara en Android/iOS). Usa createImageBitmap con resize nativo
- * cuando está disponible y libera el canvas/objectURL inmediatamente.
+ * grandes de cámara en Android/iOS). Respeta orientación EXIF de fotos verticales
+ * del celular y libera el canvas/objectURL inmediatamente.
  */
-export async function compressImage(file, maxSize = 1024, quality = 0.78) {
+export async function compressImage(file, maxSize = 1024, quality = 0.8) {
+  if (!file || file.size === 0) {
+    throw new Error('La foto está vacía o no se pudo leer.');
+  }
+
   // Ruta optimizada de baja memoria (Chrome Android, Safari 15+, Edge, Firefox)
+  // Nota: NO usamos resizeWidth/resizeHeight en createImageBitmap porque en iOS/Android
+  // puede deformar fotos verticales con orientación EXIF 6/8.
   if (typeof createImageBitmap === 'function') {
+    let bitmap = null;
     try {
-      const probe = await createImageBitmap(file);
-      let width = probe.width;
-      let height = probe.height;
-      probe.close();
+      bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+      let width = bitmap.width;
+      let height = bitmap.height;
+
+      if (!width || !height) {
+        throw new Error('Dimensiones de imagen inválidas');
+      }
 
       if (width > maxSize || height > maxSize) {
         if (width > height) {
@@ -34,18 +44,13 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
         }
       }
 
-      const resized = await createImageBitmap(file, {
-        resizeWidth: width,
-        resizeHeight: height,
-        resizeQuality: 'medium',
-      });
-
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(resized, 0, 0, width, height);
-      resized.close();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
+      ctx.drawImage(bitmap, 0, 0, width, height);
 
       const blob = await new Promise((resolve, reject) => {
         canvas.toBlob(
@@ -59,7 +64,15 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
       canvas.height = 0;
       return blob;
     } catch {
-      // Fallback al método con ObjectURL si el navegador no soporta resizeWidth
+      // Fallback al método con ObjectURL si el navegador no soporta imageOrientation
+    } finally {
+      if (bitmap) {
+        try {
+          bitmap.close();
+        } catch {
+          // ignore
+        }
+      }
     }
   }
 
@@ -69,10 +82,15 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
     const img = new Image();
     img.onerror = () => {
       URL.revokeObjectURL(objectUrl);
-      reject(new Error('Archivo de imagen inválido'));
+      reject(new Error('Archivo de imagen inválido o formato no soportado'));
     };
     img.onload = () => {
-      let { width, height } = img;
+      let width = img.naturalWidth || img.width;
+      let height = img.naturalHeight || img.height;
+      if (!width || !height) {
+        URL.revokeObjectURL(objectUrl);
+        return reject(new Error('Imagen inválida'));
+      }
       if (width > maxSize || height > maxSize) {
         if (width > height) {
           height = Math.round((height * maxSize) / width);
@@ -86,6 +104,8 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, width, height);
       ctx.drawImage(img, 0, 0, width, height);
       URL.revokeObjectURL(objectUrl);
 
@@ -104,29 +124,46 @@ export async function compressImage(file, maxSize = 1024, quality = 0.78) {
   });
 }
 
+function generateFolderId(productId) {
+  if (productId) return String(productId);
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `tmp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export async function uploadProductImage(productId, fileOrBlob) {
+  if (!fileOrBlob || fileOrBlob.size === 0) {
+    throw new Error('La foto seleccionada está vacía. Intenta tomarla de nuevo.');
+  }
+
   let uploadFile = null;
   let ext = 'jpg';
   let contentType = 'image/jpeg';
 
-  // Si ya es un JPEG comprimido pequeño (ej. desde la cámara integrada), súbelo directo
+  // Si ya es un JPEG comprimido pequeño (ej. desde la cámara integrada o precompresión), súbelo directo
   if (
     fileOrBlob instanceof Blob &&
     fileOrBlob.type === 'image/jpeg' &&
-    fileOrBlob.size < 600000
+    fileOrBlob.size < 650000
   ) {
     uploadFile = new File([fileOrBlob], `foto_${Date.now()}.jpg`, {
       type: 'image/jpeg',
     });
   } else {
     // Intenta comprimir; si el navegador no puede decodificar el formato (ej. HEIC/HEIF),
-    // sube el archivo original tal cual sin bloquear al usuario.
+    // sube el archivo original tal cual sin bloquear al usuario (hasta 12 MB).
     try {
       const blob = await compressImage(fileOrBlob);
       uploadFile = new File([blob], `foto_${Date.now()}.jpg`, {
         type: 'image/jpeg',
       });
     } catch {
+      if (fileOrBlob.size > 12 * 1024 * 1024) {
+        throw new Error(
+          'La foto es demasiado pesada (más de 12 MB) y no se pudo comprimir. Toma la foto con la cámara integrada.'
+        );
+      }
       const origName = fileOrBlob?.name || '';
       const matchedExt = origName.includes('.')
         ? origName.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -142,20 +179,34 @@ export async function uploadProductImage(productId, fileOrBlob) {
     }
   }
 
-  const path = `${productId}/${Date.now()}.${ext}`;
+  const folder = generateFolderId(productId);
+  const path = `${folder}/${Date.now()}.${ext}`;
   const { error } = await supabase.storage
     .from(STORAGE_BUCKET)
     .upload(path, uploadFile, {
       contentType,
       upsert: true,
     });
-  if (error) throw error;
+  if (error) {
+    const msg = String(error.message || '');
+    if (msg.toLowerCase().includes('failed to fetch') || msg.toLowerCase().includes('network')) {
+      throw new Error('Sin conexión al subir la foto. Verifica tu internet e intenta de nuevo.');
+    }
+    if (msg.toLowerCase().includes('row-level security') || msg.toLowerCase().includes('unauthorized') || msg.toLowerCase().includes('jwt')) {
+      throw new Error('Tu sesión expiró. Cierra sesión y vuelve a entrar para subir fotos.');
+    }
+    throw new Error(`No se pudo subir la foto: ${msg}`);
+  }
   return path;
 }
 
 export async function deleteProductImage(path) {
   if (!path || path.startsWith('http') || path.startsWith('./') || path.startsWith('/')) return;
-  await supabase.storage.from(STORAGE_BUCKET).remove([path]);
+  try {
+    await supabase.storage.from(STORAGE_BUCKET).remove([path]);
+  } catch {
+    // Limpieza no crítica: nunca debe bloquear el guardado
+  }
 }
 
 export async function getSignedImageUrls(paths) {

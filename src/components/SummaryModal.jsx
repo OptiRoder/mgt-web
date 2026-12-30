@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { X, BarChart3, History, Loader2, ArrowUpRight, ArrowDownRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import { calcValorTotal, formatRD, getStockAlert } from '../lib/inventory';
+import {
+  calcValorTotal,
+  formatRD,
+  getCategoryMeta,
+  getStockAlert,
+  isPendingStatus,
+  isUpdatedToday,
+} from '../lib/inventory';
 
 export default function SummaryModal({
   products,
@@ -41,14 +48,27 @@ export default function SummaryModal({
     };
   }, [tab]);
 
-  const rows = categories.map((cat) => {
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape') onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  const allCategories = [...categories];
+  for (const p of products) {
+    if (p.categoria && !allCategories.some((c) => c.id === p.categoria)) {
+      allCategories.push(getCategoryMeta(p.categoria, categories));
+    }
+  }
+
+  const rows = allCategories.map((cat) => {
     const list = products.filter((p) => p.categoria === cat.id);
     const total = list.length;
     const valor = list.reduce((acc, p) => acc + calcValorTotal(p), 0);
-    const actualizados = list.filter((p) => p.estado === 'Actualizado hoy').length;
-    const pendientes = list.filter(
-      (p) => p.estado === 'Pendiente detalle' || p.estado === 'Sin actualizar 2do nivel'
-    ).length;
+    const actualizados = list.filter((p) => isUpdatedToday(p)).length;
+    const pendientes = list.filter((p) => isPendingStatus(p)).length;
     const lowStock = list.filter((p) => getStockAlert(p).isAlert).length;
     const pct = total > 0 ? Math.round((actualizados / total) * 100) : 0;
     return { cat, total, valor, actualizados, pendientes, lowStock, pct };
@@ -57,8 +77,14 @@ export default function SummaryModal({
   const grandTotal = products.reduce((acc, p) => acc + calcValorTotal(p), 0);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
-      <div className="bg-white w-full sm:max-w-3xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full sm:max-w-3xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+      >
         {/* Header */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div>

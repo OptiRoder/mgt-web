@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState, useCallback } from 'react';
+import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import {
   Search,
   Plus,
+  Minus,
+  Check,
   LogOut,
   RefreshCw,
   Download,
@@ -34,6 +36,9 @@ import {
   getDynamicStatusMeta,
   getPrimaryStock,
   getStockAlert,
+  isPendingStatus,
+  isUpdatedToday,
+  normalizeText,
   toNumber,
 } from './lib/inventory';
 import LoginScreen from './components/LoginScreen';
@@ -100,9 +105,28 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [realtimeLive, setRealtimeLive] = useState(false);
 
+  const pendingStepsRef = useRef({});
+  const productsRef = useRef([]);
+  const lastSignedAtRef = useRef(0);
+  const toastTimerRef = useRef(null);
+
+  useEffect(() => {
+    productsRef.current = products;
+  }, [products]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(pendingStepsRef.current).forEach((entry) => {
+        if (entry?.timer) clearTimeout(entry.timer);
+      });
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
   const showToast = useCallback((message, type = 'success') => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     setToast({ message, type });
-    setTimeout(() => {
+    toastTimerRef.current = setTimeout(() => {
       setToast((curr) => (curr?.message === message ? null : curr));
     }, 3200);
   }, []);
@@ -136,6 +160,7 @@ export default function App() {
       if (paths.length > 0) {
         const signed = await getSignedImageUrls(paths);
         setImageUrls(signed);
+        lastSignedAtRef.current = Date.now();
       } else {
         setImageUrls({});
       }
@@ -198,6 +223,33 @@ export default function App() {
     fetchProducts();
     fetchConfig();
 
+    const isStoragePath = (url) =>
+      Boolean(
+        url &&
+          !url.startsWith('http') &&
+          !url.startsWith('./') &&
+          !url.startsWith('/')
+      );
+
+    const refreshSignedUrlsIfStale = async () => {
+      if (Date.now() - lastSignedAtRef.current < 45 * 60 * 1000) return;
+      const paths = productsRef.current.map((p) => p.imagen_url).filter(isStoragePath);
+      if (paths.length === 0) return;
+      const signed = await getSignedImageUrls(paths);
+      if (Object.keys(signed).length > 0) {
+        setImageUrls((prev) => ({ ...prev, ...signed }));
+        lastSignedAtRef.current = Date.now();
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshSignedUrlsIfStale();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const refreshInterval = setInterval(refreshSignedUrlsIfStale, 15 * 60 * 1000);
+
     const channel = supabase
       .channel('productos-realtime')
       .on(
@@ -209,7 +261,7 @@ export default function App() {
             setProducts((prev) =>
               prev.some((p) => p.id === row.id) ? prev : [row, ...prev]
             );
-            if (row.imagen_url && !row.imagen_url.startsWith('http')) {
+            if (isStoragePath(row.imagen_url)) {
               const signed = await getSignedImageUrls([row.imagen_url]);
               setImageUrls((prev) => ({ ...prev, ...signed }));
             }
@@ -218,7 +270,7 @@ export default function App() {
             setProducts((prev) =>
               prev.map((p) => (p.id === row.id ? row : p))
             );
-            if (row.imagen_url && !row.imagen_url.startsWith('http')) {
+            if (isStoragePath(row.imagen_url)) {
               const signed = await getSignedImageUrls([row.imagen_url]);
               setImageUrls((prev) => ({ ...prev, ...signed }));
             }
@@ -247,6 +299,8 @@ export default function App() {
 
     return () => {
       setRealtimeLive(false);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      clearInterval(refreshInterval);
       supabase.removeChannel(channel);
     };
   }, [session, fetchProducts, fetchConfig]);
@@ -273,27 +327,40 @@ export default function App() {
     [products]
   );
 
+  const withoutPhotoCount = useMemo(
+    () => products.filter((p) => !p.imagen_url).length,
+    [products]
+  );
+
   const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeText(search.trim());
     const list = products.filter((p) => {
       if (selectedCat !== 'Todas' && p.categoria !== selectedCat) return false;
-      if (selectedStatus !== 'Todos' && p.estado !== selectedStatus) return false;
+      if (selectedStatus === '__hoy__') {
+        if (!isUpdatedToday(p)) return false;
+      } else if (selectedStatus === '__pendientes__') {
+        if (!isPendingStatus(p)) return false;
+      } else if (selectedStatus !== 'Todos' && p.estado !== selectedStatus) {
+        return false;
+      }
       if (selectedLocation !== 'Todas' && (p.ubicacion || '').trim() !== selectedLocation)
         return false;
       if (onlyWithoutPhoto && p.imagen_url) return false;
       if (onlyLowStock && !getStockAlert(p).isAlert) return false;
       if (q) {
-        const hay = [
-          p.descripcion,
-          p.codigo,
-          p.marca,
-          p.subcategoria_tamano,
-          p.ubicacion,
-          p.notas,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
+        const hay = normalizeText(
+          [
+            p.descripcion,
+            p.codigo,
+            p.marca,
+            p.categoria,
+            p.subcategoria_tamano,
+            p.ubicacion,
+            p.notas,
+          ]
+            .filter(Boolean)
+            .join(' ')
+        );
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -371,17 +438,24 @@ export default function App() {
   }
 
   function handleDuplicateProduct(product) {
-    const { id, created_at, updated_at, orden, ...rest } = product;
+    const { id, created_at, updated_at, orden, imagen_url, ...rest } = product;
     setModalProduct({
       ...rest,
       descripcion: `${product.descripcion} (copia)`,
       codigo: '',
+      _draftKey: Date.now(),
     });
   }
 
-  async function handleQuickStep(product, field, delta) {
-    const current = toNumber(product[field]);
-    const nextVal = Math.max(0, current + delta);
+  function handleQuickStep(product, field, delta) {
+    const key = `${product.id}:${field}`;
+    const existing = pendingStepsRef.current[key];
+    const baseCurrent = existing ? existing.currentVal : toNumber(product[field]);
+    const initialVal = existing ? existing.initialVal : baseCurrent;
+    const nextVal = Math.max(0, baseCurrent + delta);
+
+    if (nextVal === baseCurrent) return;
+
     const updates = {
       [field]: nextVal,
       estado: 'Actualizado hoy',
@@ -396,29 +470,59 @@ export default function App() {
       updates.cant_unitaria = nextVal * toNumber(product.unidades_por_mayor);
     }
 
-    // Actualización optimista
+    // Actualización optimista inmediata
     setProducts((prev) =>
       prev.map((p) => (p.id === product.id ? { ...p, ...updates } : p))
     );
 
-    const { error } = await supabase
-      .from('productos')
-      .update(updates)
-      .eq('id', product.id);
+    if (existing?.timer) clearTimeout(existing.timer);
 
-    if (error) {
-      showToast('No se pudo actualizar la cantidad', 'error');
-      fetchProducts();
-    } else {
-      logMovement(
-        product.id,
-        product.descripcion,
-        field,
-        current,
-        nextVal,
-        delta > 0 ? 'Ajuste rápido (+)' : 'Ajuste rápido (-)'
-      );
-    }
+    const timer = setTimeout(async () => {
+      const entry = pendingStepsRef.current[key];
+      delete pendingStepsRef.current[key];
+      if (!entry) return;
+
+      const finalUpdates = {
+        [field]: entry.currentVal,
+        estado: 'Actualizado hoy',
+        updated_at: new Date().toISOString(),
+      };
+      if (
+        entry.product.categoria === 'Envases' &&
+        field === 'cant_mayor' &&
+        entry.product.unidades_por_mayor
+      ) {
+        finalUpdates.cant_unitaria =
+          entry.currentVal * toNumber(entry.product.unidades_por_mayor);
+      }
+
+      const { error } = await supabase
+        .from('productos')
+        .update(finalUpdates)
+        .eq('id', entry.product.id);
+
+      if (error) {
+        showToast('No se pudo actualizar la cantidad', 'error');
+        fetchProducts();
+      } else if (entry.currentVal !== entry.initialVal) {
+        const diff = entry.currentVal - entry.initialVal;
+        logMovement(
+          entry.product.id,
+          entry.product.descripcion,
+          field,
+          entry.initialVal,
+          entry.currentVal,
+          diff > 0 ? 'Ajuste rápido (+)' : 'Ajuste rápido (-)'
+        );
+      }
+    }, 400);
+
+    pendingStepsRef.current[key] = {
+      timer,
+      initialVal,
+      currentVal: nextVal,
+      product,
+    };
   }
 
   async function handleSaveProduct(
@@ -426,41 +530,58 @@ export default function App() {
     payload,
     { imageFile, removeImage, motivo }
   ) {
-    let savedRow = null;
+    // 1. Si hay nueva foto, subirla PRIMERO a Storage antes de tocar la BD o borrar la anterior.
+    // Así si falla el internet móvil no se pierden fotos viejas ni se crean productos duplicados.
+    let uploadedPath = null;
+    if (imageFile) {
+      uploadedPath = await uploadProductImage(original?.id || null, imageFile);
+    }
 
-      const runMutation = async (dataPayload) => {
-        if (!original?.id) {
-          return supabase
-            .from('productos')
-            .insert([dataPayload])
-            .select()
-            .single();
-        }
+    const dbPayload = { ...payload };
+    if (uploadedPath) {
+      dbPayload.imagen_url = uploadedPath;
+    } else if (removeImage && original?.imagen_url) {
+      dbPayload.imagen_url = null;
+    }
+
+    const runMutation = async (dataPayload) => {
+      if (!original?.id) {
         return supabase
           .from('productos')
-          .update(dataPayload)
-          .eq('id', original.id)
+          .insert([dataPayload])
           .select()
           .single();
+      }
+      return supabase
+        .from('productos')
+        .update(dataPayload)
+        .eq('id', original.id)
+        .select()
+        .single();
     };
 
-    let { data, error } = await runMutation(payload);
+    let { data, error } = await runMutation(dbPayload);
 
     // Si aún no se ha ejecutado add_mejoras_pro.sql (columna stock_minimo no existe),
     // reintenta automáticamente sin stock_minimo para que nunca falle el guardado.
     if (error && String(error.message || '').includes('stock_minimo')) {
-      const { stock_minimo, ...fallbackPayload } = payload;
+      const { stock_minimo, ...fallbackPayload } = dbPayload;
       ({ data, error } = await runMutation(fallbackPayload));
     }
 
     if (error) {
+      // Si la foto nueva sí subió pero la BD falló, limpiamos el archivo huérfano
+      if (uploadedPath) {
+        deleteProductImage(uploadedPath);
+      }
       showToast(error.message || 'Error al guardar el producto', 'error');
       throw error;
     }
-    savedRow = data;
+
+    const savedRow = data;
 
     if (original?.id) {
-      // Registrar cambios de stock en historial
+      // Registrar cambios de stock en historial (ambos campos si cambiaron)
       if (toNumber(original.cant_mayor) !== toNumber(payload.cant_mayor)) {
         logMovement(
           original.id,
@@ -470,7 +591,8 @@ export default function App() {
           payload.cant_mayor,
           motivo || 'Edición manual'
         );
-      } else if (toNumber(original.cant_unitaria) !== toNumber(payload.cant_unitaria)) {
+      }
+      if (toNumber(original.cant_unitaria) !== toNumber(payload.cant_unitaria)) {
         logMovement(
           original.id,
           payload.descripcion,
@@ -482,37 +604,24 @@ export default function App() {
       }
     }
 
-    // Manejo de imagen en Supabase Storage
-    if (imageFile) {
-      if (original?.imagen_url) {
-        await deleteProductImage(original.imagen_url);
+    // 2. Solo tras guardar en BD con éxito: obtener URL firmada y borrar foto anterior si corresponde
+    if (uploadedPath) {
+      const signed = await getSignedImageUrls([uploadedPath]);
+      if (Object.keys(signed).length > 0) {
+        setImageUrls((prev) => ({ ...prev, ...signed }));
+        lastSignedAtRef.current = Date.now();
       }
-      const newPath = await uploadProductImage(savedRow.id, imageFile);
-      const { data: updated, error: imgErr } = await supabase
-        .from('productos')
-        .update({ imagen_url: newPath })
-        .eq('id', savedRow.id)
-        .select()
-        .single();
-      if (imgErr) throw imgErr;
-      savedRow = updated;
-      const signed = await getSignedImageUrls([newPath]);
-      setImageUrls((prev) => ({ ...prev, ...signed }));
+      if (original?.imagen_url && original.imagen_url !== uploadedPath) {
+        deleteProductImage(original.imagen_url);
+      }
     } else if (removeImage && original?.imagen_url) {
-      await deleteProductImage(original.imagen_url);
-      const { data: updated, error: imgErr } = await supabase
-        .from('productos')
-        .update({ imagen_url: null })
-        .eq('id', savedRow.id)
-        .select()
-        .single();
-      if (imgErr) throw imgErr;
-      savedRow = updated;
+      deleteProductImage(original.imagen_url);
     }
 
     setProducts((prev) => {
-      if (!original?.id) return [savedRow, ...prev];
-      return prev.map((p) => (p.id === savedRow.id ? savedRow : p));
+      const exists = prev.some((p) => p.id === savedRow.id);
+      if (exists) return prev.map((p) => (p.id === savedRow.id ? savedRow : p));
+      return [savedRow, ...prev];
     });
     showToast(original?.id ? 'Producto actualizado' : 'Producto creado');
   }
@@ -572,7 +681,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <Loader2 className="w-7 h-7 animate-spin text-indigo-600" />
+        <Loader2 className="w-7 h-7 animate-spin text-emerald-700" />
       </div>
     );
   }
@@ -692,7 +801,7 @@ export default function App() {
                       onClick={() => handleExportExcel(false)}
                       className="w-full px-3.5 py-2.5 text-left hover:bg-slate-50 flex items-start gap-2.5 transition"
                     >
-                      <FileSpreadsheet className="w-4 h-4 text-indigo-600 shrink-0 mt-0.5" />
+                      <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
                       <div>
                         <div className="font-semibold text-slate-900">
                           Excel (.xlsx) sin fotos
@@ -724,9 +833,10 @@ export default function App() {
               onClick={() =>
                 setModalProduct({
                   categoria: selectedCat === 'Todas' ? 'Envases' : selectedCat,
+                  _draftKey: Date.now(),
                 })
               }
-              className="px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5"
+              className="px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4" />
               <span>Nuevo</span>
@@ -772,7 +882,7 @@ export default function App() {
                 type="button"
                 onClick={() => setSelectedCat(c.id)}
                 className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${active
-                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  ? 'bg-emerald-700 text-white border-emerald-700 shadow-sm'
                   : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
                   }`}
               >
@@ -790,7 +900,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-slate-300 text-slate-500 hover:text-indigo-600 hover:border-indigo-400 bg-white transition"
+            className="shrink-0 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-dashed border-slate-300 text-slate-500 hover:text-emerald-700 hover:border-emerald-400 bg-white transition"
             title="Agregar o editar categorías"
           >
             + Categoría
@@ -805,8 +915,8 @@ export default function App() {
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Buscar por nombre, código, marca o tamaño..."
-              className="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none"
+              placeholder="Buscar por nombre, código, marca, categoría o tamaño..."
+              className="w-full pl-9 pr-8 py-2 text-sm rounded-xl border border-slate-200 focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20 outline-none"
             />
             {search && (
               <button
@@ -823,9 +933,11 @@ export default function App() {
             <select
               value={selectedStatus}
               onChange={(e) => setSelectedStatus(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
+              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
             >
               <option value="Todos">Estado: Todos</option>
+              <option value="__hoy__">Actualizados hoy (fecha actual)</option>
+              <option value="__pendientes__">Pendientes / 2do nivel</option>
               {config.statuses.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.label}
@@ -836,7 +948,7 @@ export default function App() {
             <select
               value={selectedLocation}
               onChange={(e) => setSelectedLocation(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
+              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
             >
               <option value="Todas">Ubicación: Todas</option>
               {availableLocations.map((loc) => (
@@ -849,7 +961,7 @@ export default function App() {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
-              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-indigo-500 outline-none flex-1 md:flex-none"
+              className="px-3 py-2 text-xs font-medium rounded-xl border border-slate-200 bg-white focus:border-emerald-600 outline-none flex-1 md:flex-none"
             >
               <option value="original">Orden: Original</option>
               <option value="az">Orden: A → Z</option>
@@ -881,7 +993,7 @@ export default function App() {
               title="Mostrar solo artículos que aún no tienen foto"
             >
               <CameraOff className="w-3.5 h-3.5" />
-              <span>Sin foto</span>
+              <span>Sin foto ({withoutPhotoCount})</span>
             </button>
 
             <div className="flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200">
@@ -889,7 +1001,7 @@ export default function App() {
                 type="button"
                 onClick={() => setViewMode('cards')}
                 className={`p-1.5 rounded-lg transition ${viewMode === 'cards'
-                  ? 'bg-white text-indigo-600 shadow-sm'
+                  ? 'bg-white text-emerald-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
                   }`}
                 title="Vista tarjetas con fotos"
@@ -900,7 +1012,7 @@ export default function App() {
                 type="button"
                 onClick={() => setViewMode('table')}
                 className={`p-1.5 rounded-lg transition ${viewMode === 'table'
-                  ? 'bg-white text-indigo-600 shadow-sm'
+                  ? 'bg-white text-emerald-700 shadow-sm'
                   : 'text-slate-500 hover:text-slate-700'
                   }`}
                 title="Vista tabla compacta"
@@ -935,7 +1047,7 @@ export default function App() {
                   setOnlyWithoutPhoto(false);
                   setOnlyLowStock(false);
                 }}
-                className="text-indigo-600 hover:underline font-medium"
+                className="text-emerald-700 hover:underline font-medium"
               >
                 Limpiar filtros
               </button>
@@ -945,7 +1057,7 @@ export default function App() {
         {/* Contenido principal */}
         {loading && products.length === 0 ? (
           <div className="py-20 flex flex-col items-center justify-center text-slate-400">
-            <Loader2 className="w-8 h-8 animate-spin text-indigo-500 mb-2" />
+            <Loader2 className="w-8 h-8 animate-spin text-emerald-600 mb-2" />
             <p className="text-sm">Cargando inventario...</p>
           </div>
         ) : filteredProducts.length === 0 ? (
@@ -985,27 +1097,60 @@ export default function App() {
                   <th className="py-3 px-3 text-right">Precio Unit.</th>
                   <th className="py-3 px-3 text-right">Cant. Mayor</th>
                   <th className="py-3 px-3 text-right">Valor Total</th>
-                  <th className="py-3 px-3 text-center">Editar</th>
+                  <th className="py-3 px-3 text-center">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredProducts.map((p) => {
                   const cat = getCategoryMeta(p.categoria, config.categories);
                   const st = getDynamicStatusMeta(p, config.statuses);
-                  const img = resolveImg(p) || cat.genericImage;
+                  const stockAlert = getStockAlert(p);
+                  const realImg = resolveImg(p);
+                  const img = realImg || cat.genericImage;
+                  const isEnvase = p.categoria === 'Envases';
+                  const stepField =
+                    isEnvase ||
+                    (p.cant_mayor !== null &&
+                      p.cant_mayor !== undefined &&
+                      p.cant_mayor !== '')
+                      ? 'cant_mayor'
+                      : 'cant_unitaria';
+                  const currentStepVal = toNumber(p[stepField]);
+                  const isAlreadyToday = isUpdatedToday(p);
+
                   return (
                     <tr
                       key={p.id}
                       onClick={() => setModalProduct(p)}
-                      className="hover:bg-indigo-50/40 cursor-pointer transition"
+                      className="hover:bg-emerald-50/40 cursor-pointer transition"
                     >
                       <td className="py-2.5 px-3">
                         <div className="flex items-center gap-2.5">
-                          <div className="w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0">
+                          <div
+                            onClick={(e) => {
+                              if (!realImg) return;
+                              e.stopPropagation();
+                              setLightbox({
+                                src: realImg,
+                                title: p.descripcion,
+                                subtitle: [
+                                  p.codigo ? `#${p.codigo}` : null,
+                                  p.subcategoria_tamano,
+                                ]
+                                  .filter(Boolean)
+                                  .join(' · '),
+                              });
+                            }}
+                            className={`w-9 h-9 rounded-lg bg-slate-100 overflow-hidden flex items-center justify-center shrink-0 ${
+                              realImg ? 'cursor-zoom-in ring-1 ring-slate-200' : ''
+                            }`}
+                            title={realImg ? 'Ver foto ampliada' : undefined}
+                          >
                             {img ? (
                               <img
                                 src={img}
                                 alt=""
+                                loading="lazy"
                                 className="w-full h-full object-cover"
                               />
                             ) : (
@@ -1013,8 +1158,17 @@ export default function App() {
                             )}
                           </div>
                           <div className="min-w-0">
-                            <div className="font-semibold text-slate-900 truncate max-w-[220px]">
-                              {p.descripcion}
+                            <div className="font-semibold text-slate-900 truncate max-w-[220px] flex items-center gap-1.5">
+                              <span className="truncate">{p.descripcion}</span>
+                              {stockAlert.isAlert && (
+                                <span
+                                  className="shrink-0 inline-flex items-center gap-0.5 text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-700"
+                                  title={stockAlert.label}
+                                >
+                                  <AlertCircle className="w-3 h-3" />
+                                  {stockAlert.level === 'out' ? '0' : 'Bajo'}
+                                </span>
+                              )}
                             </div>
                             <div className="text-[11px] text-slate-400 truncate max-w-[220px]">
                               {[p.codigo ? `#${p.codigo}` : null, p.subcategoria_tamano, p.marca]
@@ -1047,17 +1201,52 @@ export default function App() {
                       <td className="py-2.5 px-3 text-right font-bold text-emerald-700 whitespace-nowrap">
                         {formatRD(calcValorTotal(p))}
                       </td>
-                      <td className="py-2.5 px-3 text-center">
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setModalProduct(p);
-                          }}
-                          className="p-1.5 rounded-lg text-indigo-600 hover:bg-indigo-100 transition"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
+                      <td
+                        className="py-2.5 px-3 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="inline-flex items-center gap-1">
+                          {!isAlreadyToday && (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkToday(p)}
+                              className="p-1.5 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition"
+                              title="Marcar como Actualizado hoy"
+                            >
+                              <Check className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                          <div className="inline-flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200">
+                            <button
+                              type="button"
+                              onClick={() => handleQuickStep(p, stepField, -1)}
+                              disabled={currentStepVal <= 0}
+                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white disabled:opacity-40 text-slate-700 transition"
+                              aria-label="Restar 1"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="px-1 text-[11px] font-bold text-slate-800 min-w-[20px] text-center">
+                              {currentStepVal}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleQuickStep(p, stepField, 1)}
+                              className="w-6 h-6 flex items-center justify-center rounded hover:bg-white text-slate-700 transition"
+                              aria-label="Sumar 1"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setModalProduct(p)}
+                            className="p-1.5 rounded-lg text-emerald-700 hover:bg-emerald-100 transition"
+                            title="Editar producto"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -1071,6 +1260,7 @@ export default function App() {
       {/* Modal de creación / edición */}
       {modalProduct && (
         <ProductModal
+          key={modalProduct.id || `new-${modalProduct._draftKey || 'draft'}`}
           product={modalProduct}
           imageUrl={resolveImg(modalProduct)}
           config={config}

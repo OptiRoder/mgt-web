@@ -103,6 +103,16 @@ export default function ProductModal({
     };
   }, []);
 
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape' && !cameraOpen && !saving) {
+        onClose();
+      }
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [cameraOpen, saving, onClose]);
+
   const catMeta = getCategoryMeta(form.categoria, categories);
   const isEnvase = form.categoria === 'Envases';
 
@@ -132,13 +142,19 @@ export default function ProductModal({
 
   async function handleFileChange(e) {
     const file = e.target.files?.[0];
+    // Limpiar el input siempre para permitir volver a tomar/elegir otra foto con el mismo nombre
+    e.target.value = '';
     if (!file) return;
+    if (file.size === 0) {
+      setError('La foto seleccionada está vacía. Intenta tomarla de nuevo.');
+      return;
+    }
     setError('');
     setRemoveImage(false);
     setCompressing(true);
     try {
       // Comprime inmediatamente en baja memoria antes de previsualizar
-      const compressedBlob = await compressImage(file, 1024, 0.78);
+      const compressedBlob = await compressImage(file, 1024, 0.8);
       if (previewObjectUrlRef.current) {
         URL.revokeObjectURL(previewObjectUrlRef.current);
       }
@@ -147,6 +163,10 @@ export default function ProductModal({
       setImageFile(compressedBlob);
       setImagePreview(nextUrl);
     } catch {
+      if (file.size > 12 * 1024 * 1024) {
+        setError('La foto pesa más de 12 MB y no se pudo optimizar. Usa "Tomar foto".');
+        return;
+      }
       // Fallback directo con ObjectURL (sin base64)
       if (previewObjectUrlRef.current) {
         URL.revokeObjectURL(previewObjectUrlRef.current);
@@ -195,6 +215,7 @@ export default function ProductModal({
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (saving || compressing) return;
     if (!form.descripcion.trim()) {
       setError('La descripción del producto es obligatoria.');
       return;
@@ -282,14 +303,22 @@ export default function ProductModal({
                 onZoom &&
                 onZoom({ src: imagePreview, title: form.descripcion || 'Foto del producto' })
               }
-              className={`w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 ${
+              className={`relative w-28 h-28 rounded-xl bg-white border border-slate-200 overflow-hidden flex items-center justify-center shrink-0 ${
                 imagePreview ? 'cursor-zoom-in' : ''
               }`}
             >
-              {imagePreview ? (
+              {compressing ? (
+                <div className="flex flex-col items-center justify-center text-emerald-700 gap-1">
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <span className="text-[10px] font-medium">Optimizando</span>
+                </div>
+              ) : imagePreview ? (
                 <img
                   src={imagePreview}
                   alt="Vista previa"
+                  onError={() => {
+                    setError('No se pudo previsualizar esta imagen. Intenta con "Tomar foto".');
+                  }}
                   className="w-full h-full object-cover"
                 />
               ) : (
@@ -310,8 +339,9 @@ export default function ProductModal({
               <div className="flex flex-wrap justify-center sm:justify-start gap-2 mt-2.5">
                 <button
                   type="button"
+                  disabled={compressing || saving}
                   onClick={() => setCameraOpen(true)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded-lg transition"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>Tomar foto</span>
@@ -321,16 +351,22 @@ export default function ProductModal({
                   type="file"
                   accept="image/*"
                   capture="environment"
+                  disabled={compressing || saving}
                   onChange={handleFileChange}
                   className="sr-only"
                 />
-                <label className="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition">
+                <label
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg transition ${
+                    compressing || saving ? 'opacity-50 pointer-events-none' : 'cursor-pointer'
+                  }`}
+                >
                   <ImagePlus className="w-3.5 h-3.5" />
                   <span>Galería</span>
                   <input
                     ref={fileInputRef}
                     type="file"
                     accept="image/*"
+                    disabled={compressing || saving}
                     onChange={handleFileChange}
                     className="sr-only"
                   />
@@ -338,8 +374,9 @@ export default function ProductModal({
                 {imagePreview && (
                   <button
                     type="button"
+                    disabled={compressing || saving}
                     onClick={handleRemovePhoto}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 disabled:opacity-50 rounded-lg transition"
                   >
                     <Trash2 className="w-3.5 h-3.5" /> Quitar
                   </button>
@@ -683,12 +720,6 @@ export default function ProductModal({
               </div>
             </div>
           )}
-
-          {error && (
-            <div className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
-              {error}
-            </div>
-          )}
         </form>
 
         {/* Pie del modal (con errores siempre visibles en móvil) */}
@@ -753,7 +784,7 @@ export default function ProductModal({
               type="button"
               disabled={saving || compressing}
               onClick={handleSubmit}
-              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
+              className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
             >
               {saving ? (
                 <>

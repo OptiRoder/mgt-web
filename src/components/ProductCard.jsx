@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Camera,
   MapPin,
@@ -32,7 +32,13 @@ export default function ProductCard({
   const cat = getCategoryMeta(product.categoria, categories);
   const status = getDynamicStatusMeta(product, statuses);
   const stockAlert = getStockAlert(product);
-  const hasRealImg = Boolean(imageUrl);
+  const [imgBroken, setImgBroken] = useState(false);
+
+  useEffect(() => {
+    setImgBroken(false);
+  }, [imageUrl]);
+
+  const hasRealImg = Boolean(imageUrl) && !imgBroken;
   const valorTotal = calcValorTotal(product);
   const isEnvase = product.categoria === 'Envases';
   const isAlreadyToday = isUpdatedToday(product);
@@ -78,6 +84,7 @@ export default function ProductCard({
               src={imageUrl}
               alt={product.descripcion}
               loading="lazy"
+              onError={() => setImgBroken(true)}
               className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
             />
             <span className="absolute bottom-2 right-2 bg-slate-900/65 text-white p-1.5 rounded-lg opacity-0 group-hover:opacity-100 transition">
@@ -241,7 +248,7 @@ export default function ProductCard({
             <button
               type="button"
               onClick={() => onEdit(product)}
-              className="w-8 h-8 flex items-center justify-center rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 transition"
+              className="w-8 h-8 flex items-center justify-center rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition"
               title="Editar producto y foto"
             >
               <Pencil className="w-3.5 h-3.5" />

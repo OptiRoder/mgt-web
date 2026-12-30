@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, Plus, Trash2, Save, Loader2, Tag, Layers, MapPin } from 'lucide-react';
 import { COLOR_THEMES, GENERIC_IMAGE_BY_CATEGORY } from '../lib/inventory';
 
@@ -28,6 +28,14 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    function onKey(e) {
+      if (e.key === 'Escape' && !saving) onClose();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [saving, onClose]);
 
   function countByCat(catId) {
     return products.filter((p) => p.categoria === catId).length;
@@ -122,8 +130,14 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4">
-      <div className="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div
+      onClick={() => !saving && onClose()}
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-sm p-0 sm:p-4"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="bg-white w-full sm:max-w-2xl max-h-[92vh] rounded-t-2xl sm:rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+      >
         {/* Cabecera */}
         <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div>
@@ -150,7 +164,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             onClick={() => { setTab('categories'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'categories'
-                ? 'border-indigo-600 text-indigo-600'
+                ? 'border-emerald-700 text-emerald-800'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -162,7 +176,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             onClick={() => { setTab('statuses'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'statuses'
-                ? 'border-indigo-600 text-indigo-600'
+                ? 'border-emerald-700 text-emerald-800'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -174,7 +188,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             onClick={() => { setTab('lists'); setError(''); }}
             className={`pb-2.5 px-2 text-xs sm:text-sm font-semibold border-b-2 transition flex items-center gap-1.5 ${
               tab === 'lists'
-                ? 'border-indigo-600 text-indigo-600'
+                ? 'border-emerald-700 text-emerald-800'
                 : 'border-transparent text-slate-500 hover:text-slate-700'
             }`}
           >
@@ -275,7 +289,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                 </div>
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition"
+                  className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 transition"
                 >
                   <Plus className="w-3.5 h-3.5" /> Agregar Categoría
                 </button>
@@ -339,7 +353,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   />
                   <button
                     type="submit"
-                    className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 transition"
+                    className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg inline-flex items-center justify-center gap-1.5 transition"
                   >
                     <Plus className="w-3.5 h-3.5" /> Agregar Estado
                   </button>
@@ -430,7 +444,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                     onClick={() =>
                       addSimpleItem(newLocation, locations, setLocations, setNewLocation)
                     }
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                    className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg"
                   >
                     + Agregar
                   </button>
@@ -476,7 +490,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                   <button
                     type="button"
                     onClick={() => addSimpleItem(newUnit, units, setUnits, setNewUnit)}
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                    className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg"
                   >
                     + Agregar
                   </button>
@@ -524,7 +538,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
                     onClick={() =>
                       addSimpleItem(newMayorUnit, mayorUnits, setMayorUnits, setNewMayorUnit)
                     }
-                    className="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg"
+                    className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg"
                   >
                     + Agregar
                   </button>
@@ -570,7 +584,7 @@ export default function SettingsModal({ config, products, onClose, onSave }) {
             type="button"
             disabled={saving}
             onClick={handleSaveAll}
-            className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
+            className="px-4 py-2 text-xs sm:text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 rounded-xl shadow-sm transition flex items-center gap-1.5"
           >
             {saving ? (
               <>
